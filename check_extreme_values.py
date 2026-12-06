@@ -1,0 +1,37 @@
+
+import pandas as pd
+
+df = pd.read_csv("data/raw/India_Locust_ML.csv")
+
+features = ["PPT", "TMAX", "SOILMOISTURE"]
+
+# 1. Display important percentiles
+print("\nENVIRONMENTAL PERCENTILES")
+print(df[features].quantile([0, 0.25, 0.50, 0.75, 0.90, 0.95, 0.99, 1]))
+
+# 2. Display the 10 highest precipitation records
+print("\nHIGHEST PRECIPITATION RECORDS")
+print(
+    df.nlargest(10, "PPT")[
+        ["REGION", "STARTYEAR", "STARTMONTH",
+         "PPT", "TMAX", "SOILMOISTURE", "LOCUSTPRESENT"]
+    ].to_string(index=False)
+)
+
+# 3. Display the 10 highest temperature records
+print("\nHIGHEST TEMPERATURE RECORDS")
+print(
+    df.nlargest(10, "TMAX")[
+        ["REGION", "STARTYEAR", "STARTMONTH",
+         "PPT", "TMAX", "SOILMOISTURE", "LOCUSTPRESENT"]
+    ].to_string(index=False)
+)
+
+# 4. Display the 10 highest soil moisture records
+print("\nHIGHEST SOIL MOISTURE RECORDS")
+print(
+    df.nlargest(10, "SOILMOISTURE")[
+        ["REGION", "STARTYEAR", "STARTMONTH",
+         "PPT", "TMAX", "SOILMOISTURE", "LOCUSTPRESENT"]
+    ].to_string(index=False)
+)
