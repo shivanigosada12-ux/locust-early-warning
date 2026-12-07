@@ -214,18 +214,18 @@
 
     <!-- NAVIGATION -->
 
-    <nav>
+   <nav>
+    <h2>🌾 LocustGuard</h2>
 
-        <h2>🌿 LocustGuard</h2>
-
-        <div>
-            <a href="/">Home</a>
-            <a href="/dashboard">Dashboard</a>
-            <a href="/alerts">Alerts</a>
-        </div>
-
-    </nav>
-
+    <div>
+        <a href="/">Home</a>
+        <a href="/dashboard">Dashboard</a>
+        <a href="/map">Map</a>
+        <a href="/alerts">Alerts</a>
+        <a href="/ndvi">NDVI Monitoring</a>
+        <a href="#weather-monitoring">Weather Monitoring</a>
+    </div>
+</nav>
 
     <main class="container">
 
@@ -404,7 +404,137 @@
         </section>
 
     </main>
+    <div class="weather-wrapper">
+<section class="weather-section" id="weather-monitoring"></section>
+</div>
+<!-- WEATHER MONITORING SECTION -->
 
+
+    <div class="weather-heading">
+        <h1>Weather Monitoring</h1>
+        <p>Monitor weather conditions across Gujarat and Rajasthan.</p>
+        <span class="weather-status">Historical dataset integration pending</span>
+    </div>
+
+    <!-- FILTERS -->
+    <div class="weather-panel">
+        <h2>Weather Filters</h2>
+
+        <div class="weather-filters">
+            <div>
+                <label for="weatherLocation">Select Location</label>
+                <select id="weatherLocation">
+                    <option value="Gujarat">Gujarat</option>
+                    <option value="Rajasthan">Rajasthan</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="weatherYear">Select Year</label>
+                <select id="weatherYear">
+                    <option value="all">All Years</option>
+                    <option value="2019">2019</option>
+                    <option value="2020">2020</option>
+                    <option value="2021">2021</option>
+                    <option value="2022">2022</option>
+                    <option value="2023">2023</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="weatherMetric">Select Variable</label>
+                <select id="weatherMetric">
+                    <option value="temperature">Temperature</option>
+                    <option value="rainfall">Rainfall</option>
+                    <option value="humidity">Relative Humidity</option>
+                    <option value="wind">Wind Speed</option>
+                </select>
+            </div>
+        </div>
+
+        <p id="weatherFilterDescription">
+            Selected location: Gujarat | Period: All Years
+        </p>
+    </div>
+
+    <!-- WEATHER SUMMARY -->
+    <div class="weather-cards">
+
+        <div class="weather-card">
+            <h3>Temperature</h3>
+            <p id="weatherTemperature">-- °C</p>
+            <small>Awaiting cleaned data</small>
+        </div>
+
+        <div class="weather-card">
+            <h3>Rainfall</h3>
+            <p id="weatherRainfall">-- mm</p>
+            <small>Awaiting cleaned data</small>
+        </div>
+
+        <div class="weather-card">
+            <h3>Relative Humidity</h3>
+            <p id="weatherHumidity">-- %</p>
+            <small>Awaiting cleaned data</small>
+        </div>
+
+        <div class="weather-card">
+            <h3>Wind Speed</h3>
+            <p id="weatherWind">-- km/h</p>
+            <small>Awaiting cleaned data</small>
+        </div>
+
+    </div>
+
+    <!-- HISTORICAL WEATHER GRAPH -->
+    <div class="weather-panel">
+        <h2>Historical Weather Trend</h2>
+        <p>
+            Explore changes in temperature, rainfall, humidity
+            and wind speed over time.
+        </p>
+
+        <div class="weather-chart-container">
+            <canvas id="weatherTrendChart"></canvas>
+
+            <div id="weatherChartMessage" class="weather-chart-message">
+                Historical weather graph will appear after
+                the cleaned dataset is connected.
+            </div>
+        </div>
+    </div>
+
+    <!-- CURRENT WEATHER STATUS -->
+    <div class="weather-panel">
+        <h2>Current Weather</h2>
+
+        <div class="current-weather-box">
+            <h3>Open-Meteo Current Weather API</h3>
+            <p>
+                Live weather conditions will be fetched during
+                the ML prediction integration stage.
+            </p>
+            <span class="weather-status">
+                API connection not configured
+            </span>
+        </div>
+    </div>
+
+    <!-- DATA SOURCE -->
+    <div class="weather-panel">
+        <h2>Weather Dataset Information</h2>
+
+        <div class="weather-info-grid">
+            <p><strong>Data source:</strong> Open-Meteo</p>
+            <p><strong>Data type:</strong> Historical daily weather</p>
+            <p><strong>Study regions:</strong> Gujarat and Rajasthan</p>
+            <p><strong>Study period:</strong> 2019–2023</p>
+            <p><strong>Variables:</strong> Temperature, rainfall, humidity and wind</p>
+            <p><strong>Dataset status:</strong> Cleaning in progress</p>
+        </div>
+    </div>
+
+</section>
 
     <!-- FOOTER -->
 
@@ -419,8 +549,12 @@
 
     <!-- CONNECT JAVASCRIPT -->
 
-    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/weather.js') }}"></script>
 
 </body>
+
+
+<script src="{{ url_for('static', filename='js/weather.js') }}"></script>
+<!-- END WEATHER MONITORING SECTION -->
 
 </html>

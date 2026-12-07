@@ -40,6 +40,9 @@ def alerts():
 def map_page():
     return render_template('map.html')
 
+@app.route('/ndvi')
+def ndvi_page():
+    return render_template('ndvi.html')
 
 # START FLASK APPLICATION
 if __name__ == '__main__':
