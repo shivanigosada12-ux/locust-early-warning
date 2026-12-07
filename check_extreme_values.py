@@ -35,3 +35,27 @@ print(
          "PPT", "TMAX", "SOILMOISTURE", "LOCUSTPRESENT"]
     ].to_string(index=False)
 )
+import pandas as pd
+
+df = pd.read_csv(
+    "data/processed/India_Locust_ML_cleaned.csv"
+)
+
+print("TMAX SUMMARY")
+print(df["TMAX"].describe())
+
+print("\nHIGHEST 15 TEMPERATURE RECORDS")
+
+print(
+    df.nlargest(15, "TMAX")[
+        ["REGION", "STARTYEAR", "STARTMONTH",
+         "TMAX", "PPT", "SOILMOISTURE", "LOCUSTPRESENT"]
+    ]
+)
+
+print("\nRECORDS ABOVE 46.71°C")
+
+unusual = df[df["TMAX"] > 46.71]
+
+print("Number of records:", len(unusual))
+print(unusual)

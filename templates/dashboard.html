@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>LocustGuard | Dashboard</title>
+
+    <!-- External CSS -->
+    <link rel="stylesheet"
+    href="{{ url_for('static', filename='css/style.css') }}">
+
+    <!-- Chart.js Library -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f7f2;
+            color: #26352b;
+        }
+
+        nav {
+            background: #174d32;
+            padding: 20px 6%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        nav h2 {
+            font-size: 22px;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            margin-left: 20px;
+        }
+
+        nav a:hover {
+            color: #f5c542;
+        }
+
+        .container {
+            padding: 35px 6%;
+            max-width: 1400px;
+            margin: auto;
+        }
+
+        .subtitle {
+            color: #68776c;
+            margin: 10px 0 25px;
+        }
+
+        .location-box {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+        }
+
+        select {
+            padding: 12px;
+            margin-top: 10px;
+            width: 100%;
+            max-width: 300px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+        }
+
+        .demo-note {
+            background: #fff5d6;
+            color: #795b0b;
+            padding: 12px;
+            border-radius: 7px;
+            margin-bottom: 25px;
+            font-size: 14px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns:
+            repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #00000010;
+        }
+
+        .card h3 {
+            font-size: 15px;
+            color: #68776c;
+            margin-bottom: 15px;
+        }
+
+        .value {
+            font-size: 27px;
+            font-weight: bold;
+            color: #267343;
+        }
+
+        .chart-section {
+            margin-top: 35px;
+        }
+
+        .chart-section h2 {
+            margin-bottom: 20px;
+        }
+
+        .chart-grid {
+            display: grid;
+            grid-template-columns:
+            repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .chart-card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #00000010;
+            min-width: 0;
+        }
+
+        .chart-card h3 {
+            margin-bottom: 20px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 250px;
+        }
+
+        .risk-section {
+            background: white;
+            margin-top: 35px;
+            padding: 30px;
+            border-radius: 12px;
+        }
+
+        .risk {
+            font-size: 25px;
+            font-weight: bold;
+            margin: 15px 0;
+        }
+
+        .low {
+            color: #219653;
+        }
+
+        .medium {
+            color: #d69e00;
+        }
+
+        .high {
+            color: #d93636;
+        }
+
+        .alert-link {
+            display: inline-block;
+            background: #216b40;
+            color: white;
+            padding: 12px 22px;
+            margin-top: 20px;
+            border-radius: 6px;
+            text-decoration: none;
+        }
+
+        footer {
+            background: #174d32;
+            color: white;
+            text-align: center;
+            padding: 20px;
+            margin-top: 40px;
+        }
+
+        @media(max-width: 600px) {
+
+            nav {
+                flex-direction: column;
+            }
+
+            nav a {
+                margin: 8px;
+            }
+
+            .container {
+                padding: 25px 5%;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <!-- NAVIGATION -->
+
+    <nav>
+
+        <h2>🌿 LocustGuard</h2>
+
+        <div>
+            <a href="/">Home</a>
+            <a href="/dashboard">Dashboard</a>
+            <a href="/alerts">Alerts</a>
+        </div>
+
+    </nav>
+
+
+    <main class="container">
+
+        <h1>Environmental Monitoring Dashboard</h1>
+
+        <p class="subtitle">
+            Climate and vegetation monitoring for locust
+            attack early warning.
+        </p>
+
+
+        <!-- LOCATION SELECTION -->
+
+        <div class="location-box">
+
+            <h3>📍 Select Monitoring Location</h3>
+
+            <select id="locationSelect">
+
+                <option value="Gujarat">Gujarat</option>
+
+                <option value="Rajasthan">Rajasthan</option>
+
+            </select>
+
+        </div>
+
+
+        <!-- DEMO DATA NOTICE -->
+
+        <div class="demo-note">
+            ⚠ DEMO MODE: The displayed sample values are for
+            interface testing only. They are not actual weather
+            observations or ML predictions.
+        </div>
+
+
+        <!-- WEATHER CARDS -->
+
+        <div class="cards">
+
+            <div class="card">
+
+                <h3>🌡 Temperature</h3>
+
+                <div class="value">
+                    {{ temperature | default('--') }} °C
+                </div>
+
+            </div>
+
+
+            <div class="card">
+
+                <h3>💧 Humidity</h3>
+
+                <div class="value">
+                    {{ humidity | default('--') }} %
+                </div>
+
+            </div>
+
+
+            <div class="card">
+
+                <h3>🌧 Rainfall</h3>
+
+                <div class="value">
+                    {{ rainfall | default('--') }} mm
+                </div>
+
+            </div>
+
+
+            <div class="card">
+
+                <h3>💨 Wind Speed</h3>
+
+                <div class="value">
+                    {{ wind_speed | default('--') }}
+                </div>
+
+            </div>
+
+
+            <div class="card">
+
+                <h3>🌱 Vegetation Index</h3>
+
+                <div class="value">
+                    {{ ndvi | default('--') }}
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- CHARTS -->
+
+        <section class="chart-section">
+
+            <h2>📊 Environmental Data Analysis</h2>
+
+            <div class="chart-grid">
+
+                <div class="chart-card">
+
+                    <h3>Temperature Trends</h3>
+
+                    <div class="chart-container">
+                        <canvas id="temperatureChart"></canvas>
+                    </div>
+
+                </div>
+
+
+                <div class="chart-card">
+
+                    <h3>Rainfall Trends</h3>
+
+                    <div class="chart-container">
+                        <canvas id="rainfallChart"></canvas>
+                    </div>
+
+                </div>
+
+
+                <div class="chart-card">
+
+                    <h3>Humidity Trends</h3>
+
+                    <div class="chart-container">
+                        <canvas id="humidityChart"></canvas>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- LOCUST RISK ASSESSMENT -->
+
+        <section class="risk-section">
+
+            <h2>⚠ Locust Attack Risk Assessment</h2>
+
+            <p style="margin-top:15px;">
+                Predicted outbreak risk for the selected location:
+            </p>
+
+            <div class="risk">
+
+                {{ risk_level | default('Not Available') }}
+
+            </div>
+
+            <p>
+                Prediction Probability:
+                <strong>
+                    {{ risk_probability | default('--') }}%
+                </strong>
+            </p>
+
+            <p style="margin-top:10px;">
+                Prediction Date:
+                {{ prediction_date | default('Not Available') }}
+            </p>
+
+            <a href="/alerts" class="alert-link">
+                View Risk Alerts →
+            </a>
+
+        </section>
+
+    </main>
+
+
+    <!-- FOOTER -->
+
+    <footer>
+
+        <p>
+            LocustGuard | Climate-Driven Locust Early Warning System
+        </p>
+
+    </footer>
+
+
+    <!-- CONNECT JAVASCRIPT -->
+
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+
+</body>
+
+</html>

@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="stylesheet"
+href="{{ url_for('static', filename='css/style.css') }}">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Locust Early Warning System</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f7f2;
+            color: #26352b;
+        }
+
+        nav {
+            background: #174d32;
+            padding: 20px 7%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+        }
+
+        nav h2 {
+            font-size: 21px;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            margin-left: 25px;
+        }
+
+        .hero {
+            padding: 100px 8%;
+            background: linear-gradient(120deg, #174d32, #438b51);
+            color: white;
+            text-align: center;
+        }
+
+        .hero h1 {
+            font-size: 42px;
+            margin-bottom: 20px;
+        }
+
+        .hero p {
+            font-size: 18px;
+            line-height: 1.7;
+            max-width: 750px;
+            margin: auto;
+        }
+
+        .btn {
+            display: inline-block;
+            background: #f5c542;
+            color: #26352b;
+            padding: 14px 30px;
+            margin-top: 30px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .features {
+            padding: 60px 8%;
+            text-align: center;
+        }
+
+        .feature-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 25px;
+            justify-content: center;
+            margin-top: 35px;
+        }
+
+        .feature {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            width: 280px;
+            box-shadow: 0 3px 12px #00000012;
+        }
+
+        .feature h3 {
+            color: #267343;
+            margin-bottom: 15px;
+        }
+
+        footer {
+            background: #174d32;
+            color: white;
+            text-align: center;
+            padding: 20px;
+            margin-top: 40px;
+        }
+
+        @media(max-width: 600px) {
+            .hero h1 {
+                font-size: 30px;
+            }
+
+            nav {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            nav a {
+                margin: 8px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<nav>
+    <h2>🌿 LocustGuard</h2>
+    <div>
+        <a href="/">Home</a>
+        <a href="/dashboard">Dashboard</a>
+        <a href="/alerts">Alerts</a>
+    </div>
+</nav>
+
+<section class="hero">
+    <h1>Locust Attack Early Warning System</h1>
+
+    <p>
+        A climate-driven intelligent early warning platform
+        designed to monitor environmental conditions and
+        identify potential locust outbreak risks to help
+        protect agricultural crops.
+    </p>
+
+    <a href="/dashboard" class="btn">
+        Explore Dashboard →
+    </a>
+</section>
+
+<section class="features">
+    <h2>Our System Features</h2>
+
+    <div class="feature-container">
+
+        <div class="feature">
+            <h3>🌦 Weather Monitoring</h3>
+            <p>
+                Monitor temperature, rainfall, humidity
+                and wind conditions.
+            </p>
+        </div>
+
+        <div class="feature">
+            <h3>🛰 Vegetation Monitoring</h3>
+            <p>
+                Analyze satellite-based vegetation
+                information using NDVI.
+            </p>
+        </div>
+
+        <div class="feature">
+            <h3>⚠ Risk Prediction</h3>
+            <p>
+                Use machine learning to identify
+                potential locust outbreak risks.
+            </p>
+        </div>
+
+    </div>
+</section>
+
+<footer>
+    <p>LocustGuard | Climate-Driven Locust Early Warning System</p>
+</footer>
+
+</body>
+</html>

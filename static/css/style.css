@@ -1,0 +1,147 @@
+/* =================================
+   LOCUSTGUARD - GLOBAL STYLES
+================================= */
+
+:root {
+    --primary: #174d32;
+    --secondary: #267343;
+    --accent: #f5c542;
+    --background: #f4f7f2;
+    --white: #ffffff;
+    --text: #26352b;
+    --muted: #68776c;
+    --border: #e1e9e1;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: var(--background);
+    color: var(--text);
+    line-height: 1.6;
+}
+
+/* Navigation */
+
+nav {
+    background: var(--primary);
+    color: var(--white);
+    padding: 18px 6%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+nav h2 {
+    font-size: 22px;
+}
+
+nav a {
+    color: var(--white);
+    text-decoration: none;
+    margin-left: 20px;
+    transition: color 0.3s ease;
+}
+
+nav a:hover {
+    color: var(--accent);
+}
+
+/* Buttons */
+
+button,
+.btn,
+.alert-link {
+    cursor: pointer;
+    transition: 0.3s ease;
+}
+
+button:hover,
+.btn:hover,
+.alert-link:hover {
+    transform: translateY(-2px);
+    opacity: 0.9;
+}
+
+/* Cards */
+
+.card,
+.feature,
+.alert-card,
+.risk-section {
+    background: var(--white);
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+}
+
+/* Dashboard */
+
+.container {
+    width: 100%;
+    max-width: 1400px;
+    margin: auto;
+    padding: 35px 6%;
+}
+
+.subtitle {
+    color: var(--muted);
+}
+
+/* Form elements */
+
+select,
+input {
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 15px;
+    background: var(--white);
+    max-width: 100%;
+}
+
+/* Footer */
+
+footer {
+    background: var(--primary);
+    color: var(--white);
+    text-align: center;
+    padding: 20px;
+    margin-top: 40px;
+}
+
+/* Responsive design */
+
+@media (max-width: 768px) {
+
+    nav {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    nav a {
+        margin: 5px 8px;
+    }
+
+    .container {
+        padding: 25px 5%;
+    }
+
+    .hero {
+        padding: 65px 5%;
+    }
+
+    .hero h1 {
+        font-size: 30px;
+    }
+}
