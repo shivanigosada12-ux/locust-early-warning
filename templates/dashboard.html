@@ -504,21 +504,24 @@
         </div>
     </div>
 
-    <!-- CURRENT WEATHER STATUS -->
-    <div class="weather-panel">
-        <h2>Current Weather</h2>
+   <!-- CURRENT WEATHER STATUS -->
+<div class="weather-panel">
+    <h2>Current Weather</h2>
 
-        <div class="current-weather-box">
-            <h3>Open-Meteo Current Weather API</h3>
-            <p>
-                Live weather conditions will be fetched during
-                the ML prediction integration stage.
-            </p>
-            <span class="weather-status">
-                API connection not configured
-            </span>
-        </div>
+    <div class="current-weather-box">
+        <h3 id="currentWeatherLocation">Gujarat</h3>
+
+        <p>Temperature: <strong id="currentTemperature">-- °C</strong></p>
+        <p>Humidity: <strong id="currentHumidity">-- %</strong></p>
+        <p>Rainfall: <strong id="currentRainfall">-- mm</strong></p>
+        <p>Wind Speed: <strong id="currentWind">-- km/h</strong></p>
+
+        <p id="currentWeatherTime">Fetching weather data...</p>
+        <span class="weather-status" id="currentWeatherStatus">
+            Connecting to Open-Meteo...
+        </span>
     </div>
+</div>
 
     <!-- DATA SOURCE -->
     <div class="weather-panel">
