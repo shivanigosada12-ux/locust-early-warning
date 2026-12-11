@@ -1,0 +1,24 @@
+[33mcommit 0aa40c2ef0dcbc00427951d98a883aab22868992[m
+Author:     ShivaniG <shivanigosada12@gmail.com>
+AuthorDate: Sun Dec 6 10:26:13 2026 +0530
+Commit:     ShivaniG <shivanigosada12@gmail.com>
+CommitDate: Sun Dec 6 10:26:13 2026 +0530
+
+    cleaned dataset
+
+ check_duplicate_patterns.py                |   45 [32m+[m
+ check_duplicates.py                        |   43 [32m+[m
+ check_environmental_data.py                |   34 [32m+[m
+ check_extreme_values.py                    |   37 [32m+[m
+ check_feature_relationship.py              |   53 [32m+[m
+ check_label_distribution.py                |   54 [32m+[m
+ check_year_distribution.py                 |   35 [32m+[m
+ clean_dataset.py                           |   39 [32m+[m
+ data/processed/India_Locust_ML_cleaned.csv | 2877 [32m+++++++++++++++++++[m
+ data/processed/duplicate_groups.csv        |  599 [32m++++[m
+ data/raw/India_Locust_ML.csv               | 4255 [32m++++++++++++++++++++++++++++[m
+ duplicate_impact.py                        |   56 [32m+[m
+ inspect_dataset.py                         |   41 [32m+[m
+ inspect_duplicate_groups.py                |   50 [32m+[m
+ verify_cleaned_dataset.py                  |   19 [32m+[m
+ 15 files changed, 8237 insertions(+)
