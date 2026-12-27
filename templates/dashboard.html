@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -7,15 +8,12 @@
 
     <title>LocustGuard | Dashboard</title>
 
-    <!-- External CSS -->
     <link rel="stylesheet"
-    href="{{ url_for('static', filename='css/style.css') }}">
+          href="{{ url_for('static', filename='css/style.css') }}">
 
-    <!-- Chart.js Library -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <style>
-
         * {
             margin: 0;
             padding: 0;
@@ -71,7 +69,7 @@
             margin-bottom: 25px;
         }
 
-        select {
+        select, input {
             padding: 12px;
             margin-top: 10px;
             width: 100%;
@@ -80,19 +78,15 @@
             border-radius: 6px;
         }
 
-        .demo-note {
-            background: #fff5d6;
-            color: #795b0b;
-            padding: 12px;
-            border-radius: 7px;
-            margin-bottom: 25px;
-            font-size: 14px;
+        label {
+            display: block;
+            margin-top: 15px;
+            font-weight: bold;
         }
 
         .cards {
             display: grid;
-            grid-template-columns:
-            repeat(auto-fit, minmax(200px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
             gap: 20px;
         }
 
@@ -125,8 +119,7 @@
 
         .chart-grid {
             display: grid;
-            grid-template-columns:
-            repeat(auto-fit, minmax(280px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
             gap: 20px;
         }
 
@@ -180,6 +173,92 @@
             margin-top: 20px;
             border-radius: 6px;
             text-decoration: none;
+            border: none;
+            cursor: pointer;
+        }
+
+        .alert-link:hover {
+            background: #174d32;
+        }
+
+        .error-message {
+            color: #d93636;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        .weather-wrapper {
+            padding: 0 6%;
+        }
+
+        .weather-section {
+            max-width: 1400px;
+            margin: auto;
+        }
+
+        .weather-heading,
+        .weather-panel {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin: 25px 0;
+        }
+
+        .weather-heading p {
+            margin-top: 10px;
+        }
+
+        .weather-status {
+            display: inline-block;
+            margin-top: 12px;
+            color: #68776c;
+        }
+
+        .weather-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-top: 15px;
+        }
+
+        .weather-filters select {
+            display: block;
+        }
+
+        .weather-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .weather-card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+        }
+
+        .weather-card p {
+            font-size: 24px;
+            font-weight: bold;
+            margin: 15px 0;
+            color: #267343;
+        }
+
+        .weather-chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 20px;
+        }
+
+        .current-weather-box p {
+            margin-top: 12px;
+        }
+
+        .weather-info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
         }
 
         footer {
@@ -191,7 +270,6 @@
         }
 
         @media(max-width: 600px) {
-
             nav {
                 flex-direction: column;
             }
@@ -203,9 +281,7 @@
             .container {
                 padding: 25px 5%;
             }
-
         }
-
     </style>
 
 </head>
@@ -214,18 +290,18 @@
 
     <!-- NAVIGATION -->
 
-   <nav>
-    <h2>🌾 LocustGuard</h2>
+    <nav>
+        <h2>🌾 LocustGuard</h2>
 
-    <div>
-        <a href="/">Home</a>
-        <a href="/dashboard">Dashboard</a>
-        <a href="/map">Map</a>
-        <a href="/alerts">Alerts</a>
-        <a href="/ndvi">NDVI Monitoring</a>
-        <a href="#weather-monitoring">Weather Monitoring</a>
-    </div>
-</nav>
+        <div>
+            <a href="/">Home</a>
+            <a href="/dashboard">Dashboard</a>
+            <a href="/map">Map</a>
+            <a href="/alerts">Alerts</a>
+            <a href="/ndvi">NDVI Monitoring</a>
+            <a href="#weather-monitoring">Weather Monitoring</a>
+        </div>
+    </nav>
 
     <main class="container">
 
@@ -236,93 +312,80 @@
             attack early warning.
         </p>
 
-
         <!-- LOCATION SELECTION -->
 
         <div class="location-box">
 
-            <h3>📍 Select Monitoring Location</h3>
+            <form method="GET" action="/dashboard">
 
-            <select id="locationSelect">
+                <h3>📍 Select Monitoring Location</h3>
 
-                <option value="Gujarat">Gujarat</option>
+                <select id="locationSelect"
+                        name="location"
+                        onchange="this.form.submit()">
 
-                <option value="Rajasthan">Rajasthan</option>
+                    <option value="Gujarat"
+                        {% if location == 'Gujarat' %}selected{% endif %}>
+                        Gujarat
+                    </option>
 
-            </select>
+                    <option value="Rajasthan"
+                        {% if location == 'Rajasthan' %}selected{% endif %}>
+                        Rajasthan
+                    </option>
+
+                </select>
+
+                <input type="hidden" name="year"
+                       value="{{ selected_year | default(2020) }}">
+
+                <input type="hidden" name="month"
+                       value="{{ selected_month | default(7) }}">
+
+            </form>
 
         </div>
-
-
-        <!-- DEMO DATA NOTICE -->
-
-        <div class="demo-note">
-            ⚠ DEMO MODE: The displayed sample values are for
-            interface testing only. They are not actual weather
-            observations or ML predictions.
-        </div>
-
 
         <!-- WEATHER CARDS -->
 
         <div class="cards">
 
             <div class="card">
-
                 <h3>🌡 Temperature</h3>
-
                 <div class="value">
-                    {{ temperature | default('--') }} °C
+                    {{ temperature | default('--', true) }} °C
                 </div>
-
             </div>
 
-
             <div class="card">
-
                 <h3>💧 Humidity</h3>
-
                 <div class="value">
-                    {{ humidity | default('--') }} %
+                    {{ humidity | default('--', true) }} %
                 </div>
-
             </div>
 
-
             <div class="card">
-
                 <h3>🌧 Rainfall</h3>
-
                 <div class="value">
-                    {{ rainfall | default('--') }} mm
+                    {{ rainfall | default('--', true) }} mm
                 </div>
-
             </div>
 
-
             <div class="card">
-
                 <h3>💨 Wind Speed</h3>
-
                 <div class="value">
-                    {{ wind_speed | default('--') }}
+                    {{ wind_speed | default('--', true) }}
                 </div>
-
             </div>
 
-
             <div class="card">
-
-                <h3>🌱 Vegetation Index</h3>
-
+                <h3>🌱 Vegetation Index (NDVI)</h3>
                 <div class="value">
-                    {{ ndvi | default('--') }}
+                    {{ ndvi | default('--', true) }}
                 </div>
-
             </div>
 
         </div>
-
 
         <!-- CHARTS -->
 
@@ -333,86 +396,110 @@
             <div class="chart-grid">
 
                 <div class="chart-card">
-
                     <h3>Temperature Trends</h3>
-
                     <div class="chart-container">
                         <canvas id="temperatureChart"></canvas>
                     </div>
-
                 </div>
 
-
                 <div class="chart-card">
-
                     <h3>Rainfall Trends</h3>
-
                     <div class="chart-container">
                         <canvas id="rainfallChart"></canvas>
                     </div>
-
                 </div>
 
-
                 <div class="chart-card">
-
                     <h3>Humidity Trends</h3>
-
                     <div class="chart-container">
                         <canvas id="humidityChart"></canvas>
                     </div>
-
                 </div>
 
             </div>
 
         </section>
 
-<!-- ML PREDICTION INPUT FORM -->
+        <!-- ML PREDICTION INPUT FORM -->
 
-<section class="risk-section">
+        <section class="risk-section">
 
-    <h2>LocustGuard ML Prediction</h2>
+            <h2>LocustGuard ML Prediction</h2>
 
-    <p style="margin:15px 0;">
-        Enter environmental conditions to run the trained locust classifier.
-    </p>
+            <p style="margin:15px 0;">
+                Enter environmental conditions to run the trained
+                locust classifier.
+            </p>
 
-    <form method="POST" action="/dashboard">
+            <form method="POST" action="/dashboard">
 
-        <label>Region</label>
-        <select name="region" required>
-            <option value="Gujarat">Gujarat</option>
-            <option value="Rajasthan">Rajasthan</option>
-        </select>
+                <label>Region</label>
 
-        <label>Year</label>
-        <input type="number" name="year" value="2025" required>
+                <select name="region" required>
+                    <option value="Gujarat"
+                        {% if location == 'Gujarat' %}selected{% endif %}>
+                        Gujarat
+                    </option>
 
-        <label>Month</label>
-        <input type="number" name="month" min="1" max="12" value="7" required>
+                    <option value="Rajasthan"
+                        {% if location == 'Rajasthan' %}selected{% endif %}>
+                        Rajasthan
+                    </option>
+                </select>
 
-        <label>Precipitation (PPT)</label>
-        <input type="number" name="ppt" step="any" value="29.6" required>
+                <label>Year</label>
 
-        <label>Maximum Temperature (TMAX °C)</label>
-        <input type="number" name="tmax" step="any" value="40.5" required>
+                <input type="number"
+                       name="year"
+                       value="{{ selected_year | default(2020) }}"
+                       min="1985"
+                       max="2020"
+                       required>
 
-        <label>Soil Moisture</label>
-        <input type="number" name="soilmoisture" step="any" value="0" required>
+                <label>Month</label>
 
-        <button type="submit" class="alert-link">
-            Run ML Prediction
-        </button>
+                <input type="number"
+                       name="month"
+                       min="1"
+                       max="12"
+                       value="{{ selected_month | default(7) }}"
+                       required>
 
-    </form>
+                <label>Precipitation (PPT)</label>
 
-    {% if error %}
-        <p style="color:red; margin-top:15px;">{{ error }}</p>
-    {% endif %}
+                <input type="number"
+                       name="ppt"
+                       step="any"
+                       value="29.6"
+                       required>
 
-</section>
+                <label>Maximum Temperature (TMAX °C)</label>
 
+                <input type="number"
+                       name="tmax"
+                       step="any"
+                       value="40.5"
+                       required>
+
+                <label>Soil Moisture</label>
+
+                <input type="number"
+                       name="soilmoisture"
+                       step="any"
+                       value="0"
+                       required>
+
+                <button type="submit" class="alert-link">
+                    Run ML Prediction
+                </button>
+
+            </form>
+
+            {% if error %}
+                <p class="error-message">{{ error }}</p>
+            {% endif %}
+
+        </section>
 
         <!-- LOCUST RISK ASSESSMENT -->
 
@@ -424,239 +511,346 @@
                 Predicted outbreak risk for the selected location:
             </p>
 
-            <div class="risk">
+            <div class="risk
+                {% if risk_level == 'Low' %}low
+                {% elif risk_level == 'Moderate' %}medium
+                {% elif risk_level == 'High' %}high
+                {% endif %}">
 
-                {{ risk_level | default('Not Available') }}
+                {{ risk_level | default('Not Available', true) }}
 
             </div>
 
             <p>
-    Prediction Probability:
-    <strong id="riskProbability">
-        {{ risk_probability | default(0) }}%
-    </strong>
-</p>
+                Prediction Probability:
+                <strong id="riskProbability">
+                    {{ risk_probability | default('--', true) }}{% if risk_probability is not none %}%{% endif %}
+                </strong>
+            </p>
 
             <p style="margin-top:10px;">
                 Prediction Date:
-                {{ prediction_date | default('Not Available') }}
+                {{ prediction_date | default('Not Available', true) }}
             </p>
 
             <a href="/alerts" class="alert-link">
                 View Risk Alerts →
             </a>
-            <div style="width: 220px; height: 220px; margin: 20px auto;">
-    <canvas id="riskGauge"></canvas>
-</div>
+
+            <div style="width:220px;height:220px;margin:20px auto;">
+                <canvas id="riskGauge"></canvas>
+            </div>
 
         </section>
 
     </main>
+
+    <!-- WEATHER MONITORING -->
+
     <div class="weather-wrapper">
-<section class="weather-section" id="weather-monitoring"></section>
-</div>
-<!-- WEATHER MONITORING SECTION -->
 
+        <section class="weather-section" id="weather-monitoring">
 
-    <div class="weather-heading">
-        <h1>Weather Monitoring</h1>
-        <p>Monitor weather conditions across Gujarat and Rajasthan.</p>
-        <span class="weather-status">Historical dataset integration pending</span>
-    </div>
+            <div class="weather-heading">
 
-    <!-- FILTERS -->
-    <div class="weather-panel">
-        <h2>Weather Filters</h2>
+                <h1>Weather Monitoring</h1>
 
-        <div class="weather-filters">
-            <div>
-                <label for="weatherLocation">Select Location</label>
-                <select id="weatherLocation">
-                    <option value="Gujarat">Gujarat</option>
-                    <option value="Rajasthan">Rajasthan</option>
-                </select>
+                <p>
+                    Monitor weather conditions across Gujarat
+                    and Rajasthan.
+                </p>
+
+                <span class="weather-status">
+                    Historical weather dataset: 1985–2020
+                </span>
+
             </div>
 
-            <div>
-                <label for="weatherYear">Select Year</label>
-                <select id="weatherYear">
-                    <option value="all">All Years</option>
-                    <option value="2019">2019</option>
-                    <option value="2020">2020</option>
-                    <option value="2021">2021</option>
-                    <option value="2022">2022</option>
-                    <option value="2023">2023</option>
-                </select>
+            <!-- WEATHER FILTERS -->
+
+            <div class="weather-panel">
+
+                <h2>Weather Filters</h2>
+
+                <div class="weather-filters">
+
+                    <div>
+                        <label for="weatherLocation">
+                            Select Location
+                        </label>
+
+                        <select id="weatherLocation">
+                            <option value="Gujarat">Gujarat</option>
+                            <option value="Rajasthan">Rajasthan</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="weatherYear">
+                            Select Year
+                        </label>
+
+                        <select id="weatherYear">
+                            <option value="all">All Years</option>
+                            <option value="2019">2019</option>
+                            <option value="2020">2020</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="weatherMetric">
+                            Select Variable
+                        </label>
+
+                        <select id="weatherMetric">
+                            <option value="temperature">Temperature</option>
+                            <option value="rainfall">Rainfall</option>
+                            <option value="humidity">Relative Humidity</option>
+                            <option value="wind">Wind Speed</option>
+                        </select>
+                    </div>
+
+                </div>
+
+                <p id="weatherFilterDescription">
+                    Selected location: Gujarat | Period: All Years
+                </p>
+
             </div>
 
-            <div>
-                <label for="weatherMetric">Select Variable</label>
-                <select id="weatherMetric">
-                    <option value="temperature">Temperature</option>
-                    <option value="rainfall">Rainfall</option>
-                    <option value="humidity">Relative Humidity</option>
-                    <option value="wind">Wind Speed</option>
-                </select>
+            <!-- WEATHER SUMMARY -->
+
+            <div class="weather-cards">
+
+                <div class="weather-card">
+                    <h3>Temperature</h3>
+                    <p id="weatherTemperature">-- °C</p>
+                    <small>Historical weather data</small>
+                </div>
+
+                <div class="weather-card">
+                    <h3>Rainfall</h3>
+                    <p id="weatherRainfall">-- mm</p>
+                    <small>Historical weather data</small>
+                </div>
+
+                <div class="weather-card">
+                    <h3>Relative Humidity</h3>
+                    <p id="weatherHumidity">-- %</p>
+                    <small>Historical weather data</small>
+                </div>
+
+                <div class="weather-card">
+                    <h3>Wind Speed</h3>
+                    <p id="weatherWind">-- km/h</p>
+                    <small>Historical weather data</small>
+                </div>
+
             </div>
-        </div>
 
-        <p id="weatherFilterDescription">
-            Selected location: Gujarat | Period: All Years
-        </p>
-    </div>
+            <!-- HISTORICAL WEATHER GRAPH -->
 
-    <!-- WEATHER SUMMARY -->
-    <div class="weather-cards">
+            <div class="weather-panel">
 
-        <div class="weather-card">
-            <h3>Temperature</h3>
-            <p id="weatherTemperature">-- °C</p>
-            <small>Awaiting cleaned data</small>
-        </div>
+                <h2>Historical Weather Trend</h2>
 
-        <div class="weather-card">
-            <h3>Rainfall</h3>
-            <p id="weatherRainfall">-- mm</p>
-            <small>Awaiting cleaned data</small>
-        </div>
+                <p>
+                    Explore changes in temperature, rainfall,
+                    humidity and wind speed over time.
+                </p>
 
-        <div class="weather-card">
-            <h3>Relative Humidity</h3>
-            <p id="weatherHumidity">-- %</p>
-            <small>Awaiting cleaned data</small>
-        </div>
+                <div class="weather-chart-container">
+                    <canvas id="weatherTrendChart"></canvas>
 
-        <div class="weather-card">
-            <h3>Wind Speed</h3>
-            <p id="weatherWind">-- km/h</p>
-            <small>Awaiting cleaned data</small>
-        </div>
+                    <div id="weatherChartMessage"
+                         class="weather-chart-message">
+                        Select a location and variable to explore
+                        historical weather data.
+                    </div>
+                </div>
 
-    </div>
-
-    <!-- HISTORICAL WEATHER GRAPH -->
-    <div class="weather-panel">
-        <h2>Historical Weather Trend</h2>
-        <p>
-            Explore changes in temperature, rainfall, humidity
-            and wind speed over time.
-        </p>
-
-        <div class="weather-chart-container">
-            <canvas id="weatherTrendChart"></canvas>
-
-            <div id="weatherChartMessage" class="weather-chart-message">
-                Historical weather graph will appear after
-                the cleaned dataset is connected.
             </div>
-        </div>
+
+            <!-- CURRENT WEATHER -->
+
+            <div class="weather-panel">
+
+                <h2>Current Weather</h2>
+
+                <div class="current-weather-box">
+
+                    <h3 id="currentWeatherLocation">
+                        {{ location | default('Gujarat') }}
+                    </h3>
+
+                    <p>
+                        Temperature:
+                        <strong id="currentTemperature">-- °C</strong>
+                    </p>
+
+                    <p>
+                        Humidity:
+                        <strong id="currentHumidity">-- %</strong>
+                    </p>
+
+                    <p>
+                        Rainfall:
+                        <strong id="currentRainfall">-- mm</strong>
+                    </p>
+
+                    <p>
+                        Wind Speed:
+                        <strong id="currentWind">-- km/h</strong>
+                    </p>
+
+                    <p id="currentWeatherTime">
+                        Current weather data not connected.
+                    </p>
+
+                    <span class="weather-status" id="currentWeatherStatus">
+                        Current weather integration pending.
+                    </span>
+
+                </div>
+
+            </div>
+
+            <!-- DATA SOURCE -->
+
+            <div class="weather-panel">
+
+                <h2>Weather Dataset Information</h2>
+
+                <div class="weather-info-grid">
+
+                    <p><strong>Data source:</strong> Open-Meteo</p>
+
+                    <p>
+                        <strong>Data type:</strong>
+                        Historical daily weather aggregated monthly
+                    </p>
+
+                    <p>
+                        <strong>Study regions:</strong>
+                        Gujarat and Rajasthan
+                    </p>
+
+                    <p>
+                        <strong>Study period:</strong>
+                        1985–2020
+                    </p>
+
+                    <p>
+                        <strong>Variables:</strong>
+                        Temperature, rainfall, humidity,
+                        wind and soil moisture
+                    </p>
+
+                    <p>
+                        <strong>NDVI period:</strong>
+                        2019–2023
+                    </p>
+
+                </div>
+
+            </div>
+
+        </section>
+
     </div>
-
-   <!-- CURRENT WEATHER STATUS -->
-<div class="weather-panel">
-    <h2>Current Weather</h2>
-
-    <div class="current-weather-box">
-        <h3 id="currentWeatherLocation">Gujarat</h3>
-
-        <p>Temperature: <strong id="currentTemperature">-- °C</strong></p>
-        <p>Humidity: <strong id="currentHumidity">-- %</strong></p>
-        <p>Rainfall: <strong id="currentRainfall">-- mm</strong></p>
-        <p>Wind Speed: <strong id="currentWind">-- km/h</strong></p>
-
-        <p id="currentWeatherTime">Fetching weather data...</p>
-        <span class="weather-status" id="currentWeatherStatus">
-            Connecting to Open-Meteo...
-        </span>
-    </div>
-</div>
-
-    <!-- DATA SOURCE -->
-    <div class="weather-panel">
-        <h2>Weather Dataset Information</h2>
-
-        <div class="weather-info-grid">
-            <p><strong>Data source:</strong> Open-Meteo</p>
-            <p><strong>Data type:</strong> Historical daily weather</p>
-            <p><strong>Study regions:</strong> Gujarat and Rajasthan</p>
-            <p><strong>Study period:</strong> 2019–2023</p>
-            <p><strong>Variables:</strong> Temperature, rainfall, humidity and wind</p>
-            <p><strong>Dataset status:</strong> Cleaning in progress</p>
-        </div>
-    </div>
-
-</section>
 
     <!-- FOOTER -->
 
     <footer>
-
         <p>
             LocustGuard | Climate-Driven Locust Early Warning System
         </p>
-
     </footer>
 
-
-    <!-- CONNECT JAVASCRIPT -->
+    <!-- JAVASCRIPT -->
 
     <script src="{{ url_for('static', filename='js/weather.js') }}"></script>
+
     <script>
-const riskText =
-    document.getElementById("riskProbability")?.textContent || "0";
 
-const riskValue =
-    parseFloat(riskText.replace("%", "").trim()) || 0;
+        // RISK GAUGE
 
-let riskColor = "#28a745";
+        const riskText =
+            document.getElementById("riskProbability")?.textContent || "";
 
-if (riskValue >= 60) {
-    riskColor = "#dc3545";
-} else if (riskValue >= 30) {
-    riskColor = "#ffc107";
-}
+        const parsedRisk =
+            parseFloat(riskText.replace("%", "").trim());
 
-new Chart(document.getElementById("riskGauge"), {
-    type: "doughnut",
-    data: {
-        datasets: [{
-            data: [riskValue, 100 - riskValue],
-            backgroundColor: [riskColor, "#e9ecef"],
-            borderWidth: 0
-        }]
-    },
-    options: {
-        cutout: "75%",
-        plugins: {
-            legend: { display: false },
-            tooltip: { enabled: false }
+        const riskValue =
+            Number.isFinite(parsedRisk)
+                ? Math.min(100, Math.max(0, parsedRisk))
+                : 0;
+
+        let riskColor = "#28a745";
+
+        if (riskValue >= 60) {
+            riskColor = "#dc3545";
+        } else if (riskValue >= 30) {
+            riskColor = "#ffc107";
         }
-    },
-    plugins: [{
-        id: "centerText",
-        afterDraw(chart) {
-            const { ctx, chartArea } = chart;
-            if (!chartArea) return;
 
-            ctx.save();
-            ctx.font = "bold 24px Arial";
-            ctx.fillStyle = riskColor;
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
+        new Chart(document.getElementById("riskGauge"), {
 
-            ctx.fillText(
-                riskValue + "%",
-                (chartArea.left + chartArea.right) / 2,
-                (chartArea.top + chartArea.bottom) / 2
-            );
+            type: "doughnut",
 
-            ctx.restore();
-        }
-    }]
-});
-</script>
+            data: {
+                datasets: [{
+                    data: [riskValue, 100 - riskValue],
+                    backgroundColor: [riskColor, "#e9ecef"],
+                    borderWidth: 0
+                }]
+            },
+
+            options: {
+                cutout: "75%",
+
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+
+                    tooltip: {
+                        enabled: false
+                    }
+                }
+            },
+
+            plugins: [{
+                id: "centerText",
+
+                afterDraw(chart) {
+
+                    const { ctx, chartArea } = chart;
+
+                    if (!chartArea) return;
+
+                    ctx.save();
+
+                    ctx.font = "bold 24px Arial";
+                    ctx.fillStyle = riskColor;
+                    ctx.textAlign = "center";
+                    ctx.textBaseline = "middle";
+
+                    ctx.fillText(
+                        Number.isFinite(parsedRisk)
+                            ? riskValue.toFixed(1) + "%"
+                            : "--",
+                        (chartArea.left + chartArea.right) / 2,
+                        (chartArea.top + chartArea.bottom) / 2
+                    );
+
+                    ctx.restore();
+                }
+            }]
+
+        });
+
+    </script>
+
 </body>
-
-<!-- END WEATHER MONITORING SECTION -->
-
 </html>

@@ -1,3 +1,4 @@
+
 from services.prediction_services import predict_locust_risk
 from flask import Flask, render_template, jsonify, request
 from ndvi_map import generate_ndvi_map
@@ -5,7 +6,11 @@ import pandas as pd
 import os
 
 app = Flask(__name__)
+
+
+# ==========================================
 # LOAD HISTORICAL WEATHER DATASETS
+# ==========================================
 
 DATA_DIR = os.path.join(app.root_path, "data", "processed")
 
@@ -16,7 +21,11 @@ gujarat_weather = pd.read_csv(
 rajasthan_weather = pd.read_csv(
     os.path.join(DATA_DIR, "Rajasthan_Weather_ML_Ready.csv")
 )
+
+
+# ==========================================
 # LOAD NDVI DATASET
+# ==========================================
 
 NDVI_FILE = os.path.join(
     DATA_DIR, "ndvi", "ndvi_2019_2023.csv"
@@ -27,15 +36,22 @@ ndvi_data = pd.read_csv(NDVI_FILE)
 ndvi_data.columns = ndvi_data.columns.str.strip().str.lower()
 
 print("NDVI data loaded:", ndvi_data.shape)
-
 print("Gujarat weather data loaded:", gujarat_weather.shape)
 print("Rajasthan weather data loaded:", rajasthan_weather.shape)
 
+
+# ==========================================
 # HOME PAGE
+# ==========================================
+
 @app.route('/')
 def home():
     return render_template('index.html')
+
+
+# ==========================================
 # HISTORICAL WEATHER DATA API
+# ==========================================
 
 @app.route('/historical-weather')
 def historical_weather():
@@ -62,13 +78,17 @@ def historical_weather():
     df = datasets[location].copy()
 
     if year != 'all':
-        df = df[df['year'] == int(year)]
+        try:
+            df = df[df['year'] == int(year)]
+        except ValueError:
+            return jsonify({'error': 'Invalid year'}), 400
 
     result = {
         'labels': [
             f"{int(row.year)}-{int(row.month):02d}"
             for row in df.itertuples()
         ],
+
         'values': df[columns[metric]].tolist(),
 
         'summary': {
@@ -80,7 +100,11 @@ def historical_weather():
     }
 
     return jsonify(result)
+
+
+# ==========================================
 # NDVI DATA API
+# ==========================================
 
 @app.route('/ndvi-data')
 def get_ndvi_data():
@@ -96,7 +120,10 @@ def get_ndvi_data():
     ].copy()
 
     if year != 'all':
-        df = df[df['year'] == int(year)]
+        try:
+            df = df[df['year'] == int(year)]
+        except ValueError:
+            return jsonify({'error': 'Invalid year'}), 400
 
     monthly_ndvi = (
         df.groupby('month')['ndvi']
@@ -116,50 +143,137 @@ def get_ndvi_data():
 
     return jsonify(result)
 
-# DASHBOARD PAGE
 
-# DASHBOARD PAGE WITH ML PREDICTION
+# ==========================================
+# DASHBOARD PAGE WITH WEATHER AND ML
+# ==========================================
+
 @app.route('/dashboard', methods=['GET', 'POST'])
 def dashboard():
 
     result = None
     error = None
-    location = request.form.get('region', 'Gujarat')
 
-    if request.method == 'POST':
+    location = request.form.get(
+        'region',
+        request.args.get('location', 'Gujarat')
+    )
+
+    year = request.form.get(
+        'year',
+        request.args.get('year', '2020')
+    )
+
+    month = request.form.get(
+        'month',
+        request.args.get('month', '7')
+    )
+
+    temperature = '--'
+    humidity = '--'
+    rainfall = '--'
+    wind_speed = '--'
+    ndvi = '--'
+
+    # VALIDATE LOCATION
+
+    if location not in ['Gujarat', 'Rajasthan']:
+        location = 'Gujarat'
+
+    weather_df = (
+        gujarat_weather
+        if location == 'Gujarat'
+        else rajasthan_weather
+    )
+
+    # LOAD WEATHER VALUES
+
+    try:
+
+        selected_year = int(year)
+        selected_month = int(month)
+
+        if not 1 <= selected_month <= 12:
+            raise ValueError("Month must be between 1 and 12.")
+
+        weather_row = weather_df[
+            (weather_df['year'] == selected_year) &
+            (weather_df['month'] == selected_month)
+        ]
+
+        if not weather_row.empty:
+
+            weather_row = weather_row.iloc[0]
+
+            temperature = round(
+                float(weather_row['temp_mean']), 1
+            )
+
+            humidity = round(
+                float(weather_row['humidity']), 1
+            )
+
+            rainfall = round(
+                float(weather_row['precipitation']), 1
+            )
+
+            wind_speed = round(
+                float(weather_row['wind_speed_max']), 1
+            )
+
+        # LOAD NDVI VALUES
+
+        ndvi_row = ndvi_data[
+            (ndvi_data['state'].str.lower() == location.lower()) &
+            (ndvi_data['year'] == selected_year) &
+            (ndvi_data['month'] == selected_month)
+        ]
+
+        if not ndvi_row.empty and ndvi_row['ndvi'].notna().any():
+
+            ndvi = round(
+                float(ndvi_row['ndvi'].mean()), 4
+            )
+
+    except ValueError as e:
+        error = str(e)
+
+    # RUN ML PREDICTION
+
+    if request.method == 'POST' and error is None:
+
         try:
+
             result = predict_locust_risk(
                 region=location,
-                year=int(request.form['year']),
-                month=int(request.form['month']),
+                year=selected_year,
+                month=selected_month,
                 ppt=float(request.form['ppt']),
                 tmax=float(request.form['tmax']),
                 soilmoisture=float(request.form['soilmoisture'])
             )
+
         except Exception as e:
             error = str(e)
+
+    # RISK CLASSIFICATION
 
     risk_level = 'Not Available'
     risk_probability = '--'
 
     if result:
-        risk_probability = result['probability']
 
-        if result['probability'] < 30:
-            risk_level = 'Low Risk'
-        elif result['probability'] < 60:
-            risk_level = 'Moderate Risk'
-        else:
-            risk_level = 'High Risk'
+        risk_probability = result['probability']
+        risk_level = result['risk_level']
 
     return render_template(
         'dashboard.html',
         location=location,
-        temperature='--',
-        humidity='--',
-        rainfall='--',
-        wind_speed='--',
-        ndvi='--',
+        temperature=temperature,
+        humidity=humidity,
+        rainfall=rainfall,
+        wind_speed=wind_speed,
+        ndvi=ndvi,
         risk_level=risk_level,
         risk_probability=risk_probability,
         prediction_date='Model prediction',
@@ -168,21 +282,10 @@ def dashboard():
     )
 
 
-    return render_template(
-        'dashboard.html',
-        location='Gujarat / Rajasthan',
-        temperature='--',
-        humidity='--',
-        rainfall='--',
-        wind_speed='--',
-        ndvi='--',
-        risk_level='Not Available',
-        risk_probability='--',
-        prediction_date='Not Available'
-    )
-
-
+# ==========================================
 # ALERTS PAGE
+# ==========================================
+
 @app.route('/alerts')
 def alerts():
 
@@ -190,6 +293,12 @@ def alerts():
         'alerts.html',
         alerts=[]
     )
+
+
+# ==========================================
+# MAP PAGE
+# ==========================================
+
 @app.route('/map')
 def map_page():
 
@@ -213,10 +322,20 @@ def map_page():
         selected_year=year
     )
 
+
+# ==========================================
+# NDVI PAGE
+# ==========================================
+
 @app.route('/ndvi')
 def ndvi_page():
     return render_template('ndvi.html')
+
+
+# ==========================================
 # LOCUST ML PREDICTION PAGE
+# ==========================================
+
 @app.route('/predict', methods=['GET', 'POST'])
 def predict():
 
@@ -224,10 +343,13 @@ def predict():
     error = None
 
     if request.method == 'POST':
+
         try:
+
             region = request.form['region']
             year = int(request.form['year'])
             month = int(request.form['month'])
+
             ppt = float(request.form['ppt'])
             tmax = float(request.form['tmax'])
             soilmoisture = float(request.form['soilmoisture'])
@@ -255,6 +377,11 @@ def predict():
         result=result,
         error=error
     )
+
+
+# ==========================================
 # START FLASK APPLICATION
+# ==========================================
+
 if __name__ == '__main__':
     app.run(debug=True)
