@@ -1,254 +1,210 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <title>NDVI Monitoring | LocustGuard</title>
 
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/style.css') }}"
+    />
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-</head>
+  </head>
 
-<body>
+  <body>
+    <nav>
+      <h2>🌾 LocustGuard</h2>
 
-<nav>
-    <h2>🌾 LocustGuard</h2>
-
-    <div>
+      <div>
         <a href="/">Home</a>
         <a href="/dashboard">Dashboard</a>
         <a href="/map">Map</a>
         <a href="/ndvi">NDVI Monitoring</a>
         <a href="/alerts">Alerts</a>
-    </div>
-</nav>
+      </div>
+    </nav>
 
-<main class="ndvi-container">
-
-    <!-- PAGE HEADING -->
-    <section class="ndvi-heading">
-
+    <main class="ndvi-container">
+      <!-- PAGE HEADING -->
+      <section class="ndvi-heading">
         <h1>Satellite NDVI Monitoring</h1>
 
         <p>
-            Monitor vegetation changes in Gujarat and Rajasthan
-            using Sentinel-2 satellite data.
+          Monitor vegetation changes in Gujarat and Rajasthan using Sentinel-2
+          satellite data.
         </p>
 
         <span class="ndvi-status">Historical NDVI Data Connected</span>
+      </section>
 
-    </section>
-
-
-    <!-- FILTERS -->
-    <section class="ndvi-panel">
-
+      <!-- FILTERS -->
+      <section class="ndvi-panel">
         <h2>Monitoring Filters</h2>
 
         <div class="ndvi-filters">
+          <div>
+            <label for="location">Select Location</label>
 
-            <div>
-                <label for="location">Select Location</label>
+            <select id="location">
+              <option value="Gujarat">Gujarat</option>
+              <option value="Rajasthan">Rajasthan</option>
+            </select>
+          </div>
 
-                <select id="location">
-                    <option value="Gujarat">Gujarat</option>
-                    <option value="Rajasthan">Rajasthan</option>
-                </select>
-            </div>
+          <div>
+            <label for="year">Select Year</label>
 
-            <div>
-                <label for="year">Select Year</label>
-
-                <select id="year">
-                    <option value="all">All Years</option>
-                    <option value="2019">2019</option>
-                    <option value="2020">2020</option>
-                    <option value="2021">2021</option>
-                    <option value="2022">2022</option>
-                    <option value="2023">2023</option>
-                </select>
-            </div>
-
+            <select id="year">
+              <option value="all">All Years</option>
+              <option value="2019">2019</option>
+              <option value="2020">2020</option>
+              <option value="2021">2021</option>
+              <option value="2022">2022</option>
+              <option value="2023">2023</option>
+            </select>
+          </div>
         </div>
 
-        <p id="filterDescription">
-            Showing Gujarat, all available years.
-        </p>
+        <p id="filterDescription">Showing Gujarat, all available years.</p>
+      </section>
 
-    </section>
-
-
-    <!-- SUMMARY CARDS -->
-    <section class="ndvi-summary">
-
+      <!-- SUMMARY CARDS -->
+      <section class="ndvi-summary">
         <div class="ndvi-card">
-            <h3>Average NDVI</h3>
-            <p id="averageNDVI">--</p>
-            <small>Average vegetation index</small>
+          <h3>Average NDVI</h3>
+          <p id="averageNDVI">--</p>
+          <small>Average vegetation index</small>
         </div>
 
         <div class="ndvi-card">
-            <h3>Minimum NDVI</h3>
-            <p id="minimumNDVI">--</p>
-            <small>Lowest recorded monthly average</small>
+          <h3>Minimum NDVI</h3>
+          <p id="minimumNDVI">--</p>
+          <small>Lowest recorded monthly average</small>
         </div>
 
         <div class="ndvi-card">
-            <h3>Maximum NDVI</h3>
-            <p id="maximumNDVI">--</p>
-            <small>Highest recorded monthly average</small>
+          <h3>Maximum NDVI</h3>
+          <p id="maximumNDVI">--</p>
+          <small>Highest recorded monthly average</small>
         </div>
 
         <div class="ndvi-card">
-            <h3>Months Available</h3>
-            <p id="ndviRecords">--</p>
-            <small>Months with available NDVI values</small>
+          <h3>Months Available</h3>
+          <p id="ndviRecords">--</p>
+          <small>Months with available NDVI values</small>
         </div>
+      </section>
 
-    </section>
-
-
-    <!-- NDVI TREND -->
-    <section class="ndvi-panel">
-
+      <!-- NDVI TREND -->
+      <section class="ndvi-panel">
         <h2>NDVI Trend Analysis</h2>
 
         <p>
-            This graph shows how average vegetation levels
-            change across the selected months.
+          This graph shows how average vegetation levels change across the
+          selected months.
         </p>
 
         <div class="ndvi-chart-container">
+          <canvas id="ndviChart"></canvas>
 
-            <canvas id="ndviChart"></canvas>
-
-            <div id="chartMessage" class="ndvi-empty-message">
-                Loading NDVI data...
-            </div>
-
+          <div id="chartMessage" class="ndvi-empty-message">
+            Loading NDVI data...
+          </div>
         </div>
+      </section>
 
-    </section>
-
-
-    <!-- SATELLITE MAP -->
-    <section class="ndvi-panel">
-
-        <h2>Satellite NDVI Map</h2>
+      <!-- SATELLITE MAP -->
+      <!-- SATELLITE NDVI MAP -->
+      <section class="ndvi-panel">
+        <h2>District-Level Satellite NDVI Map</h2>
 
         <p>
-            View vegetation distribution using processed
-            Sentinel-2 imagery.
+          View vegetation distribution across districts using processed
+          Sentinel-2 NDVI data.
         </p>
 
-        <div class="ndvi-map-placeholder">
+        <iframe
+          id="ndviMapFrame"
+          src="/map?location=Gujarat&year=2023"
+          width="100%"
+          height="600"
+          style="border: 1px solid #ccc; border-radius: 10px"
+          loading="lazy"
+        >
+        </iframe>
+      </section>
 
-            <div>
-
-                <h3>🛰️ Satellite Map Preview</h3>
-
-                <p>
-                    Processed NDVI maps will be displayed here
-                    after map integration.
-                </p>
-
-                <span>Map integration pending</span>
-
-            </div>
-
-        </div>
-
-    </section>
-
-
-    <!-- VEGETATION GUIDE -->
-    <section class="ndvi-panel">
-
+      <!-- VEGETATION GUIDE -->
+      <section class="ndvi-panel">
         <h2>Understanding NDVI</h2>
 
         <p>
-            NDVI (Normalized Difference Vegetation Index)
-            measures vegetation greenness using satellite imagery.
+          NDVI (Normalized Difference Vegetation Index) measures vegetation
+          greenness using satellite imagery.
         </p>
 
         <div class="ndvi-guide">
+          <div>
+            <span class="ndvi-color ndvi-water"></span>
+            <strong>Below 0</strong>
+            <p>Often water, clouds or non-vegetated surfaces.</p>
+          </div>
 
-            <div>
-                <span class="ndvi-color ndvi-water"></span>
-                <strong>Below 0</strong>
-                <p>Often water, clouds or non-vegetated surfaces.</p>
-            </div>
+          <div>
+            <span class="ndvi-color ndvi-low"></span>
+            <strong>0 to 0.2</strong>
+            <p>Often bare soil or very sparse vegetation.</p>
+          </div>
 
-            <div>
-                <span class="ndvi-color ndvi-low"></span>
-                <strong>0 to 0.2</strong>
-                <p>Often bare soil or very sparse vegetation.</p>
-            </div>
+          <div>
+            <span class="ndvi-color ndvi-medium"></span>
+            <strong>0.2 to 0.4</strong>
+            <p>Often sparse to moderate vegetation.</p>
+          </div>
 
-            <div>
-                <span class="ndvi-color ndvi-medium"></span>
-                <strong>0.2 to 0.4</strong>
-                <p>Often sparse to moderate vegetation.</p>
-            </div>
-
-            <div>
-                <span class="ndvi-color ndvi-high"></span>
-                <strong>Above 0.4</strong>
-                <p>Often moderate to dense green vegetation.</p>
-            </div>
-
+          <div>
+            <span class="ndvi-color ndvi-high"></span>
+            <strong>Above 0.4</strong>
+            <p>Often moderate to dense green vegetation.</p>
+          </div>
         </div>
 
         <small>
-            These are general interpretation ranges, not fixed
-            crop-health thresholds. Soil, crop type, season and
-            satellite conditions affect interpretation.
+          These are general interpretation ranges, not fixed crop-health
+          thresholds. Soil, crop type, season and satellite conditions affect
+          interpretation.
         </small>
+      </section>
 
-    </section>
-
-
-    <!-- DATASET INFORMATION -->
-    <section class="ndvi-panel">
-
+      <!-- DATASET INFORMATION -->
+      <section class="ndvi-panel">
         <h2>Dataset Information</h2>
 
         <div class="ndvi-info-grid">
+          <p><strong>Satellite:</strong> Sentinel-2</p>
 
-            <p><strong>Satellite:</strong> Sentinel-2</p>
+          <p><strong>Index:</strong> NDVI</p>
 
-            <p><strong>Index:</strong> NDVI</p>
+          <p><strong>Study regions:</strong> Gujarat and Rajasthan</p>
 
-            <p><strong>Study regions:</strong> Gujarat and Rajasthan</p>
+          <p><strong>Study period:</strong> 2019–2023</p>
 
-            <p><strong>Study period:</strong> 2019–2023</p>
+          <p><strong>Dataset:</strong> Processed monthly NDVI data</p>
 
-            <p><strong>Dataset:</strong> Processed monthly NDVI data</p>
-
-            <p><strong>Data connection:</strong> Flask API</p>
-
+          <p><strong>Data connection:</strong> Flask API</p>
         </div>
+      </section>
+    </main>
 
-    </section>
+    <!-- FOOTER -->
+    <footer class="ndvi-footer">
+      <p>LocustGuard | Climate-driven Locust Early Warning Platform</p>
+    </footer>
 
-</main>
-
-
-<!-- FOOTER -->
-<footer class="ndvi-footer">
-
-    <p>
-        LocustGuard | Climate-driven Locust Early Warning Platform
-    </p>
-
-</footer>
-
-
-<!-- NDVI JAVASCRIPT -->
-<script src="{{ url_for('static', filename='js/ndvi.js') }}"></script>
-
-</body>
+    <!-- NDVI JAVASCRIPT -->
+    <script src="{{ url_for('static', filename='js/ndvi.js') }}"></script>
+  </body>
 </html>

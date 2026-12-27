@@ -368,6 +368,51 @@
 
         </section>
 
+<!-- ML PREDICTION INPUT FORM -->
+
+<section class="risk-section">
+
+    <h2>LocustGuard ML Prediction</h2>
+
+    <p style="margin:15px 0;">
+        Enter environmental conditions to run the trained locust classifier.
+    </p>
+
+    <form method="POST" action="/dashboard">
+
+        <label>Region</label>
+        <select name="region" required>
+            <option value="Gujarat">Gujarat</option>
+            <option value="Rajasthan">Rajasthan</option>
+        </select>
+
+        <label>Year</label>
+        <input type="number" name="year" value="2025" required>
+
+        <label>Month</label>
+        <input type="number" name="month" min="1" max="12" value="7" required>
+
+        <label>Precipitation (PPT)</label>
+        <input type="number" name="ppt" step="any" value="29.6" required>
+
+        <label>Maximum Temperature (TMAX °C)</label>
+        <input type="number" name="tmax" step="any" value="40.5" required>
+
+        <label>Soil Moisture</label>
+        <input type="number" name="soilmoisture" step="any" value="0" required>
+
+        <button type="submit" class="alert-link">
+            Run ML Prediction
+        </button>
+
+    </form>
+
+    {% if error %}
+        <p style="color:red; margin-top:15px;">{{ error }}</p>
+    {% endif %}
+
+</section>
+
 
         <!-- LOCUST RISK ASSESSMENT -->
 
@@ -386,11 +431,11 @@
             </div>
 
             <p>
-                Prediction Probability:
-                <strong>
-                    {{ risk_probability | default('--') }}%
-                </strong>
-            </p>
+    Prediction Probability:
+    <strong id="riskProbability">
+        {{ risk_probability | default(0) }}%
+    </strong>
+</p>
 
             <p style="margin-top:10px;">
                 Prediction Date:
@@ -400,6 +445,9 @@
             <a href="/alerts" class="alert-link">
                 View Risk Alerts →
             </a>
+            <div style="width: 220px; height: 220px; margin: 20px auto;">
+    <canvas id="riskGauge"></canvas>
+</div>
 
         </section>
 
@@ -553,11 +601,62 @@
     <!-- CONNECT JAVASCRIPT -->
 
     <script src="{{ url_for('static', filename='js/weather.js') }}"></script>
+    <script>
+const riskText =
+    document.getElementById("riskProbability")?.textContent || "0";
 
+const riskValue =
+    parseFloat(riskText.replace("%", "").trim()) || 0;
+
+let riskColor = "#28a745";
+
+if (riskValue >= 60) {
+    riskColor = "#dc3545";
+} else if (riskValue >= 30) {
+    riskColor = "#ffc107";
+}
+
+new Chart(document.getElementById("riskGauge"), {
+    type: "doughnut",
+    data: {
+        datasets: [{
+            data: [riskValue, 100 - riskValue],
+            backgroundColor: [riskColor, "#e9ecef"],
+            borderWidth: 0
+        }]
+    },
+    options: {
+        cutout: "75%",
+        plugins: {
+            legend: { display: false },
+            tooltip: { enabled: false }
+        }
+    },
+    plugins: [{
+        id: "centerText",
+        afterDraw(chart) {
+            const { ctx, chartArea } = chart;
+            if (!chartArea) return;
+
+            ctx.save();
+            ctx.font = "bold 24px Arial";
+            ctx.fillStyle = riskColor;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+
+            ctx.fillText(
+                riskValue + "%",
+                (chartArea.left + chartArea.right) / 2,
+                (chartArea.top + chartArea.bottom) / 2
+            );
+
+            ctx.restore();
+        }
+    }]
+});
+</script>
 </body>
 
-
-<script src="{{ url_for('static', filename='js/weather.js') }}"></script>
 <!-- END WEATHER MONITORING SECTION -->
 
 </html>

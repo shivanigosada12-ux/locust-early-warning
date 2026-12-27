@@ -1,3 +1,4 @@
+from services.prediction_services import predict_locust_risk
 from flask import Flask, render_template, jsonify, request
 from ndvi_map import generate_ndvi_map
 import pandas as pd
@@ -116,8 +117,56 @@ def get_ndvi_data():
     return jsonify(result)
 
 # DASHBOARD PAGE
-@app.route('/dashboard')
+
+# DASHBOARD PAGE WITH ML PREDICTION
+@app.route('/dashboard', methods=['GET', 'POST'])
 def dashboard():
+
+    result = None
+    error = None
+    location = request.form.get('region', 'Gujarat')
+
+    if request.method == 'POST':
+        try:
+            result = predict_locust_risk(
+                region=location,
+                year=int(request.form['year']),
+                month=int(request.form['month']),
+                ppt=float(request.form['ppt']),
+                tmax=float(request.form['tmax']),
+                soilmoisture=float(request.form['soilmoisture'])
+            )
+        except Exception as e:
+            error = str(e)
+
+    risk_level = 'Not Available'
+    risk_probability = '--'
+
+    if result:
+        risk_probability = result['probability']
+
+        if result['probability'] < 30:
+            risk_level = 'Low Risk'
+        elif result['probability'] < 60:
+            risk_level = 'Moderate Risk'
+        else:
+            risk_level = 'High Risk'
+
+    return render_template(
+        'dashboard.html',
+        location=location,
+        temperature='--',
+        humidity='--',
+        rainfall='--',
+        wind_speed='--',
+        ndvi='--',
+        risk_level=risk_level,
+        risk_probability=risk_probability,
+        prediction_date='Model prediction',
+        result=result,
+        error=error
+    )
+
 
     return render_template(
         'dashboard.html',
@@ -167,7 +216,45 @@ def map_page():
 @app.route('/ndvi')
 def ndvi_page():
     return render_template('ndvi.html')
+# LOCUST ML PREDICTION PAGE
+@app.route('/predict', methods=['GET', 'POST'])
+def predict():
 
+    result = None
+    error = None
+
+    if request.method == 'POST':
+        try:
+            region = request.form['region']
+            year = int(request.form['year'])
+            month = int(request.form['month'])
+            ppt = float(request.form['ppt'])
+            tmax = float(request.form['tmax'])
+            soilmoisture = float(request.form['soilmoisture'])
+
+            if region not in ['Gujarat', 'Rajasthan']:
+                raise ValueError("Select a valid region.")
+
+            if not 1 <= month <= 12:
+                raise ValueError("Month must be between 1 and 12.")
+
+            result = predict_locust_risk(
+                region=region,
+                year=year,
+                month=month,
+                ppt=ppt,
+                tmax=tmax,
+                soilmoisture=soilmoisture
+            )
+
+        except Exception as e:
+            error = str(e)
+
+    return render_template(
+        'predict.html',
+        result=result,
+        error=error
+    )
 # START FLASK APPLICATION
 if __name__ == '__main__':
     app.run(debug=True)

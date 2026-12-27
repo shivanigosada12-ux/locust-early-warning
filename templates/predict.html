@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LocustGuard Risk Prediction</title>
+
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        background: #f2f6f3;
+        margin: 0;
+        padding: 30px;
+      }
+
+      .container {
+        max-width: 650px;
+        margin: auto;
+        background: white;
+        padding: 30px;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+      }
+
+      h1 {
+        color: #22643b;
+        text-align: center;
+      }
+
+      label {
+        display: block;
+        margin-top: 15px;
+        font-weight: bold;
+      }
+
+      input,
+      select {
+        width: 100%;
+        padding: 10px;
+        margin-top: 6px;
+        box-sizing: border-box;
+        border: 1px solid #ccc;
+        border-radius: 6px;
+      }
+
+      button {
+        margin-top: 25px;
+        width: 100%;
+        padding: 13px;
+        background: #267444;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        font-size: 16px;
+        cursor: pointer;
+      }
+
+      .result {
+        margin-top: 25px;
+        padding: 20px;
+        background: #e7f4e9;
+        border-radius: 8px;
+        text-align: center;
+      }
+
+      .error {
+        margin-top: 20px;
+        color: #b00020;
+      }
+
+      .back {
+        display: block;
+        margin-top: 20px;
+        text-align: center;
+      }
+
+      .note {
+        color: #666;
+        font-size: 13px;
+        margin-top: 20px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="container">
+      <h1>LocustGuard</h1>
+      <h2>Locust Risk Prediction</h2>
+
+      <p>
+        Enter regional weather and environmental conditions to estimate locust
+        presence.
+      </p>
+
+      <form method="POST">
+        <label>Region</label>
+        <select name="region" required>
+          <option value="Gujarat">Gujarat</option>
+          <option value="Rajasthan">Rajasthan</option>
+        </select>
+
+        <label>Year</label>
+        <input type="number" name="year" value="2025" required />
+
+        <label>Month</label>
+        <input type="number" name="month" min="1" max="12" value="7" required />
+
+        <label>Precipitation (PPT)</label>
+        <input type="number" name="ppt" step="any" value="29.6" required />
+
+        <label>Maximum Temperature (TMAX °C)</label>
+        <input type="number" name="tmax" step="any" value="40.5" required />
+
+        <label>Soil Moisture</label>
+        <input
+          type="number"
+          name="soilmoisture"
+          step="any"
+          value="0"
+          required
+        />
+
+        <button type="submit">Predict Locust Risk</button>
+      </form>
+
+      {% if result %}
+      <div class="result">
+        <h2>Prediction Result</h2>
+        <p><strong>Region:</strong> {{ result.region }}</p>
+        <p>
+          <strong>Estimated Locust Presence Probability:</strong>
+          {{ result.probability }}%
+        </p>
+        <p><strong>Prediction:</strong> {{ result.risk }}</p>
+      </div>
+      {% endif %} {% if error %}
+      <div class="error"><strong>Error:</strong> {{ error }}</div>
+      {% endif %}
+
+      <p class="note">
+        Experimental model output based on historical data. This is not a
+        validated operational forecast or calibrated risk estimate.
+      </p>
+
+      <a class="back" href="/">Back to Home</a>
+    </div>
+  </body>
+</html>
