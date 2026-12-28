@@ -1078,7 +1078,75 @@ def future_risk(region):
 
         }), 500
 
+# ==========================================
+# HISTORICAL LOCUST RISK API
+# ==========================================
 
+@app.route("/historical-risk/<region>/<int:year>/<int:month>")
+def historical_risk(region, year, month):
+
+    try:
+        if region not in ["Gujarat", "Rajasthan"]:
+            return jsonify({
+                "status": "error",
+                "message": "Invalid region"
+            }), 400
+
+        if not 1 <= month <= 12:
+            return jsonify({
+                "status": "error",
+                "message": "Month must be between 1 and 12"
+            }), 400
+
+        df = (
+            gujarat_weather
+            if region == "Gujarat"
+            else rajasthan_weather
+        )
+
+        row = df[
+            (df["year"] == year) &
+            (df["month"] == month)
+        ]
+
+        if row.empty:
+            return jsonify({
+                "status": "error",
+                "message": "No historical weather data for this period"
+            }), 404
+
+        row = row.iloc[0]
+
+        prediction = predict_locust_risk(
+            region=region,
+            year=year,
+            month=month,
+            ppt=float(row["precipitation"]),
+            tmax=float(row["temp_max"]),
+            soilmoisture=float(row["soil_moisture"])
+        )
+
+        return jsonify({
+            "status": "success",
+            "mode": "historical",
+            "region": region,
+            "date": f"{year}-{month:02d}",
+            "temperature": float(row["temp_mean"]),
+            "rainfall": float(row["precipitation"]),
+            "humidity": float(row["humidity"]),
+            "wind": float(row["wind_speed_max"]),
+            "risk_level": prediction.get("risk_level"),
+            "locust_probability": prediction.get("probability"),
+            "locust_prediction": prediction.get("prediction"),
+            "risk_score": None
+        })
+
+    except Exception as e:
+        return jsonify({
+            "status": "error",
+            "message": str(e)
+        }), 500
+    
 # ==========================================
 # START FLASK APPLICATION
 # ==========================================

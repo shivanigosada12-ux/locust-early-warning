@@ -421,12 +421,12 @@
                         onchange="this.form.submit()">
 
                     <option value="Gujarat"
-                        {% if location == 'Gujarat' %}selected{% endif %}>
+                        {% if location|default('Gujarat') == 'Gujarat' %}selected{% endif %}>
                         Gujarat
                     </option>
 
                     <option value="Rajasthan"
-                        {% if location == 'Rajasthan' %}selected{% endif %}>
+                        {% if location|default('Gujarat') == 'Rajasthan' %}selected{% endif %}>
                         Rajasthan
                     </option>
 
@@ -520,7 +520,14 @@
 
         <section class="risk-section">
 
-            <h2>LocustGuard ML Prediction</h2>
+            <h2>⚠ LocustGuard Unified Risk Dashboard</h2>
+
+            <p class="future-risk-note">
+                Use the historical input form and historical result below,
+                or view upcoming forecast dates in the same risk dashboard.
+                Historical model output and future forecast output are shown
+                separately because forecast predictions are experimental.
+            </p>
 
             <p style="margin:15px 0;">
                 Enter historical environmental conditions to run
@@ -576,12 +583,12 @@
 
                 <select name="region" required>
                     <option value="Gujarat"
-                        {% if location == 'Gujarat' %}selected{% endif %}>
+                        {% if location|default('Gujarat') == 'Gujarat' %}selected{% endif %}>
                         Gujarat
                     </option>
 
                     <option value="Rajasthan"
-                        {% if location == 'Rajasthan' %}selected{% endif %}>
+                        {% if location|default('Gujarat') == 'Rajasthan' %}selected{% endif %}>
                         Rajasthan
                     </option>
                 </select>
@@ -691,22 +698,20 @@
                 <canvas id="riskGauge"></canvas>
             </div>
 
-        </section>
+        
 
-        <!-- FUTURE ENVIRONMENTAL RISK FORECAST -->
+        <!-- FUTURE ENVIRONMENTAL + ML RISK FORECAST (within unified dashboard) -->
 
         <section class="future-risk-section">
 
-            <h2>🔮 16-Day Future Environmental Risk Forecast</h2>
+            <h2>🔮 3-Day Future Locust Risk Forecast</h2>
 
             <p class="future-risk-note">
-                This section uses Open-Meteo forecast weather data
-                to calculate a preliminary environmental suitability
-                indicator for the selected region.
-
-                It is separate from the historical ML prediction.
-                The indicator is not a validated locust outbreak
-                probability.
+                This section combines Open-Meteo forecast weather,
+                an environmental suitability indicator, and the Random
+                Forest model output returned by the future-risk API.
+                Environmental score is not outbreak probability; future
+                ML results are experimental and not independently validated.
             </p>
 
             <label for="futureRiskRegion">
@@ -715,12 +720,12 @@
 
             <select id="futureRiskRegion">
                 <option value="Gujarat"
-                    {% if location == 'Gujarat' %}selected{% endif %}>
+                    {% if location|default('Gujarat') == 'Gujarat' %}selected{% endif %}>
                     Gujarat
                 </option>
 
                 <option value="Rajasthan"
-                    {% if location == 'Rajasthan' %}selected{% endif %}>
+                    {% if location|default('Gujarat') == 'Rajasthan' %}selected{% endif %}>
                     Rajasthan
                 </option>
             </select>
@@ -781,12 +786,15 @@
                             <th>Soil Moisture</th>
                             <th>Score</th>
                             <th>Indicator</th>
+                            <th>ML Probability (%)</th>
+                            <th>ML Prediction</th>
+                            <th>ML Risk</th>
                         </tr>
                     </thead>
 
                     <tbody id="futureRiskTableBody">
                         <tr>
-                            <td colspan="8">Loading forecast...</td>
+                            <td colspan="11">Loading forecast...</td>
                         </tr>
                     </tbody>
 
@@ -794,6 +802,7 @@
 
             </div>
 
+        </section>
         </section>
 
         <!-- HISTORICAL WEATHER FILTERS -->
@@ -1310,7 +1319,7 @@
                 "Loading " + region + " environmental forecast...";
 
             tableBody.innerHTML =
-                '<tr><td colspan="8">Loading forecast...</td></tr>';
+                '<tr><td colspan="11">Loading forecast...</td></tr>';
 
             try {
 
@@ -1327,7 +1336,7 @@
                 }
 
                 const forecast = data.forecast;
-                const summary = data.risk_summary;
+                const summary = data.environmental_summary;
 
                 if (!Array.isArray(forecast) || forecast.length === 0) {
                     throw new Error("No forecast records received.");
@@ -1369,7 +1378,7 @@
                         day.precipitation,
                         day.wind_speed_max,
                         day.soil_moisture,
-                        day.risk_score
+                        day.environmental_risk_score
                     ];
 
                     values.forEach(value => {
@@ -1389,10 +1398,10 @@
                     const riskCell =
                         document.createElement("td");
 
-                    riskCell.textContent = day.risk_level;
+                    riskCell.textContent = day.environmental_risk_level;
 
                     const level =
-                        String(day.risk_level).toLowerCase();
+                        String(day.environmental_risk_level).toLowerCase();
 
                     if (level === "high") {
                         riskCell.className = "future-risk-high";
@@ -1403,6 +1412,29 @@
                     }
 
                     row.appendChild(riskCell);
+
+                    const probabilityCell = document.createElement("td");
+                    const probability = Number(day.locust_probability);
+                    probabilityCell.textContent = Number.isFinite(probability)
+                        ? probability.toFixed(1)
+                        : "--";
+                    row.appendChild(probabilityCell);
+
+                    const predictionCell = document.createElement("td");
+                    predictionCell.textContent =
+                        day.locust_prediction === 1 ? "Presence" :
+                        day.locust_prediction === 0 ? "Absence" : "--";
+                    row.appendChild(predictionCell);
+
+                    const mlRiskCell = document.createElement("td");
+                    mlRiskCell.textContent = day.ml_risk_level || "--";
+                    const mlLevel = String(day.ml_risk_level || "").toLowerCase();
+                    mlRiskCell.className = mlLevel.includes("high")
+                        ? "future-risk-high"
+                        : mlLevel.includes("moderate")
+                            ? "future-risk-moderate"
+                            : "future-risk-low";
+                    row.appendChild(mlRiskCell);
 
                     tableBody.appendChild(row);
 
@@ -1415,7 +1447,7 @@
                     forecast.map(day => day.date);
 
                 const scores =
-                    forecast.map(day => Number(day.risk_score));
+                    forecast.map(day => Number(day.environmental_risk_score));
 
                 const chartCanvas =
                     document.getElementById("futureRiskChart");
@@ -1505,7 +1537,7 @@
                     "Forecast error: " + error.message;
 
                 tableBody.innerHTML =
-                    '<tr><td colspan="8">Unable to load forecast. Check the Flask API.</td></tr>';
+                    '<tr><td colspan="11">Unable to load forecast. Check the Flask API.</td></tr>';
 
             }
 
