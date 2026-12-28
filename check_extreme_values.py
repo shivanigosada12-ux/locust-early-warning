@@ -59,3 +59,23 @@ unusual = df[df["TMAX"] > 46.71]
 
 print("Number of records:", len(unusual))
 print(unusual)
+import pandas as pd
+
+raw = pd.read_csv("data/raw/India_Locust_ML.csv")
+
+cleaned = pd.read_csv(
+    "data/processed/India_Locust_ML_cleaned.csv"
+)
+
+print("RAW DATASET")
+print("Maximum TMAX:", raw["TMAX"].max())
+print("Minimum TMAX:", raw["TMAX"].min())
+print("Records above 46.71:", len(raw[raw["TMAX"] > 46.71]))
+
+print("\nCLEANED DATASET")
+print("Maximum TMAX:", cleaned["TMAX"].max())
+print("Minimum TMAX:", cleaned["TMAX"].min())
+print("Records above 46.71:", len(cleaned[cleaned["TMAX"] > 46.71]))
+
+print("\nRAW RECORDS WITH TMAX ABOVE 46.71")
+print(raw[raw["TMAX"] > 46.71])

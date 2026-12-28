@@ -261,6 +261,97 @@
             margin-top: 20px;
         }
 
+        /* FUTURE ENVIRONMENTAL RISK FORECAST */
+
+        .future-risk-section {
+            background: white;
+            margin-top: 35px;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #00000010;
+        }
+
+        .future-risk-section h2 {
+            margin-bottom: 12px;
+        }
+
+        .future-risk-note {
+            color: #68776c;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .future-risk-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .future-risk-card {
+            padding: 20px;
+            background: #f4f7f2;
+            border-radius: 10px;
+        }
+
+        .future-risk-card h3 {
+            font-size: 15px;
+            margin-bottom: 10px;
+        }
+
+        .future-risk-number {
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .future-risk-chart {
+            position: relative;
+            height: 300px;
+            margin: 25px 0;
+        }
+
+        .future-risk-table-wrapper {
+            overflow-x: auto;
+            margin-top: 20px;
+        }
+
+        .future-risk-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 750px;
+        }
+
+        .future-risk-table th,
+        .future-risk-table td {
+            padding: 12px;
+            border-bottom: 1px solid #e5e9e5;
+            text-align: left;
+        }
+
+        .future-risk-table th {
+            background: #174d32;
+            color: white;
+        }
+
+        .future-risk-table tr:nth-child(even) {
+            background: #f4f7f2;
+        }
+
+        .future-risk-high {
+            color: #d93636;
+            font-weight: bold;
+        }
+
+        .future-risk-moderate {
+            color: #d69e00;
+            font-weight: bold;
+        }
+
+        .future-risk-low {
+            color: #219653;
+            font-weight: bold;
+        }
+
         footer {
             background: #174d32;
             color: white;
@@ -280,6 +371,11 @@
 
             .container {
                 padding: 25px 5%;
+            }
+
+            .risk-section,
+            .future-risk-section {
+                padding: 20px;
             }
         }
     </style>
@@ -346,48 +442,48 @@
 
         </div>
 
-        <!-- WEATHER CARDS -->
+        <!-- HISTORICAL ENVIRONMENTAL CARDS -->
 
         <div class="cards">
 
             <div class="card">
                 <h3>🌡 Temperature</h3>
-                <div class="value">
+                <div class="value" id="temperatureValue">
                     {{ temperature | default('--', true) }} °C
                 </div>
             </div>
 
             <div class="card">
                 <h3>💧 Humidity</h3>
-                <div class="value">
+                <div class="value" id="humidityValue">
                     {{ humidity | default('--', true) }} %
                 </div>
             </div>
 
             <div class="card">
                 <h3>🌧 Rainfall</h3>
-                <div class="value">
+                <div class="value" id="rainfallValue">
                     {{ rainfall | default('--', true) }} mm
                 </div>
             </div>
 
             <div class="card">
                 <h3>💨 Wind Speed</h3>
-                <div class="value">
+                <div class="value" id="windSpeedValue">
                     {{ wind_speed | default('--', true) }}
                 </div>
             </div>
 
             <div class="card">
                 <h3>🌱 Vegetation Index (NDVI)</h3>
-                <div class="value">
+                <div class="value" id="ndviValue">
                     {{ ndvi | default('--', true) }}
                 </div>
             </div>
 
         </div>
 
-        <!-- CHARTS -->
+        <!-- ENVIRONMENTAL CHARTS -->
 
         <section class="chart-section">
 
@@ -420,16 +516,59 @@
 
         </section>
 
-        <!-- ML PREDICTION INPUT FORM -->
+        <!-- HISTORICAL ML PREDICTION -->
 
         <section class="risk-section">
 
             <h2>LocustGuard ML Prediction</h2>
 
             <p style="margin:15px 0;">
-                Enter environmental conditions to run the trained
-                locust classifier.
+                Enter historical environmental conditions to run
+                the trained locust classifier.
             </p>
+
+            <!-- FUTURE DATE WEATHER SELECTION -->
+
+            <div style="margin:20px 0;">
+
+                <h3>📅 Future Date Weather Forecast</h3>
+
+                <label for="futureRegion">Select Region</label>
+
+                <select id="futureRegion">
+                    <option value="Gujarat">Gujarat</option>
+                    <option value="Rajasthan">Rajasthan</option>
+                </select>
+
+                <label for="futureDate">Select Future Date</label>
+
+                <input type="date"
+                       id="futureDate"
+                       disabled>
+
+                <p style="margin-top:10px;">
+                    Selected forecast date:
+                    <strong id="selectedForecastDate">Not selected</strong>
+                </p>
+
+                <button type="button"
+                        class="alert-link"
+                        onclick="getSelectedDateWeather()">
+                    Check Selected Date
+                </button>
+
+                <p id="futureWeatherStatus"
+                   style="margin-top:15px;">
+                    Loading available forecast dates...
+                </p>
+
+                <div id="futureWeatherResult"
+                     style="margin-top:15px;">
+                </div>
+
+            </div>
+
+            <!-- HISTORICAL ML INPUT FORM -->
 
             <form method="POST" action="/dashboard">
 
@@ -501,20 +640,21 @@
 
         </section>
 
-        <!-- LOCUST RISK ASSESSMENT -->
+        <!-- HISTORICAL LOCUST RISK ASSESSMENT -->
 
         <section class="risk-section">
 
-            <h2>⚠ Locust Attack Risk Assessment</h2>
+            <h2>⚠ Historical ML Locust Risk Assessment</h2>
 
             <p style="margin-top:15px;">
-                Predicted outbreak risk for the selected location:
+                Predicted outbreak risk for the selected historical
+                location and period:
             </p>
 
             <div class="risk
-                {% if risk_level == 'Low' %}low
-                {% elif risk_level == 'Moderate' %}medium
-                {% elif risk_level == 'High' %}high
+                {% if risk_level == 'Low Risk' %}low
+                {% elif risk_level == 'Moderate Risk' %}medium
+                {% elif risk_level == 'High Risk' %}high
                 {% endif %}">
 
                 {{ risk_level | default('Not Available', true) }}
@@ -524,7 +664,11 @@
             <p>
                 Prediction Probability:
                 <strong id="riskProbability">
-                    {{ risk_probability | default('--', true) }}{% if risk_probability is not none %}%{% endif %}
+                    {% if risk_probability is not none %}
+                        {{ risk_probability }}%
+                    {% else %}
+                        --
+                    {% endif %}
                 </strong>
             </p>
 
@@ -532,6 +676,12 @@
                 Prediction Date:
                 {{ prediction_date | default('Not Available', true) }}
             </p>
+
+            {% if result %}
+                <p style="margin-top:10px;">
+                    {{ result.get('risk', '') }}
+                </p>
+            {% endif %}
 
             <a href="/alerts" class="alert-link">
                 View Risk Alerts →
@@ -543,221 +693,300 @@
 
         </section>
 
-    </main>
+        <!-- FUTURE ENVIRONMENTAL RISK FORECAST -->
 
-    <!-- WEATHER MONITORING -->
+        <section class="future-risk-section">
 
-    <div class="weather-wrapper">
+            <h2>🔮 16-Day Future Environmental Risk Forecast</h2>
 
-        <section class="weather-section" id="weather-monitoring">
+            <p class="future-risk-note">
+                This section uses Open-Meteo forecast weather data
+                to calculate a preliminary environmental suitability
+                indicator for the selected region.
 
-            <div class="weather-heading">
+                It is separate from the historical ML prediction.
+                The indicator is not a validated locust outbreak
+                probability.
+            </p>
 
-                <h1>Weather Monitoring</h1>
+            <label for="futureRiskRegion">
+                Select Forecast Region
+            </label>
 
-                <p>
-                    Monitor weather conditions across Gujarat
-                    and Rajasthan.
-                </p>
+            <select id="futureRiskRegion">
+                <option value="Gujarat"
+                    {% if location == 'Gujarat' %}selected{% endif %}>
+                    Gujarat
+                </option>
 
-                <span class="weather-status">
-                    Historical weather dataset: 1985–2020
-                </span>
+                <option value="Rajasthan"
+                    {% if location == 'Rajasthan' %}selected{% endif %}>
+                    Rajasthan
+                </option>
+            </select>
 
-            </div>
+            <p id="futureRiskStatus" style="margin-top:15px;">
+                Loading future environmental forecast...
+            </p>
 
-            <!-- WEATHER FILTERS -->
+            <!-- RISK SUMMARY CARDS -->
 
-            <div class="weather-panel">
+            <div class="future-risk-summary">
 
-                <h2>Weather Filters</h2>
-
-                <div class="weather-filters">
-
-                    <div>
-                        <label for="weatherLocation">
-                            Select Location
-                        </label>
-
-                        <select id="weatherLocation">
-                            <option value="Gujarat">Gujarat</option>
-                            <option value="Rajasthan">Rajasthan</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label for="weatherYear">
-                            Select Year
-                        </label>
-
-                        <select id="weatherYear">
-                            <option value="all">All Years</option>
-                            <option value="2019">2019</option>
-                            <option value="2020">2020</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label for="weatherMetric">
-                            Select Variable
-                        </label>
-
-                        <select id="weatherMetric">
-                            <option value="temperature">Temperature</option>
-                            <option value="rainfall">Rainfall</option>
-                            <option value="humidity">Relative Humidity</option>
-                            <option value="wind">Wind Speed</option>
-                        </select>
-                    </div>
-
+                <div class="future-risk-card">
+                    <h3>🔴 High Indicator Days</h3>
+                    <div class="future-risk-number future-risk-high"
+                         id="futureHighCount">--</div>
                 </div>
 
-                <p id="weatherFilterDescription">
-                    Selected location: Gujarat | Period: All Years
-                </p>
-
-            </div>
-
-            <!-- WEATHER SUMMARY -->
-
-            <div class="weather-cards">
-
-                <div class="weather-card">
-                    <h3>Temperature</h3>
-                    <p id="weatherTemperature">-- °C</p>
-                    <small>Historical weather data</small>
+                <div class="future-risk-card">
+                    <h3>🟡 Moderate Indicator Days</h3>
+                    <div class="future-risk-number future-risk-moderate"
+                         id="futureModerateCount">--</div>
                 </div>
 
-                <div class="weather-card">
-                    <h3>Rainfall</h3>
-                    <p id="weatherRainfall">-- mm</p>
-                    <small>Historical weather data</small>
-                </div>
-
-                <div class="weather-card">
-                    <h3>Relative Humidity</h3>
-                    <p id="weatherHumidity">-- %</p>
-                    <small>Historical weather data</small>
-                </div>
-
-                <div class="weather-card">
-                    <h3>Wind Speed</h3>
-                    <p id="weatherWind">-- km/h</p>
-                    <small>Historical weather data</small>
+                <div class="future-risk-card">
+                    <h3>🟢 Low Indicator Days</h3>
+                    <div class="future-risk-number future-risk-low"
+                         id="futureLowCount">--</div>
                 </div>
 
             </div>
 
-            <!-- HISTORICAL WEATHER GRAPH -->
+            <!-- FUTURE RISK CHART -->
 
-            <div class="weather-panel">
+            <h3 style="margin-top:25px;">
+                Daily Environmental Risk Score
+            </h3>
 
-                <h2>Historical Weather Trend</h2>
-
-                <p>
-                    Explore changes in temperature, rainfall,
-                    humidity and wind speed over time.
-                </p>
-
-                <div class="weather-chart-container">
-                    <canvas id="weatherTrendChart"></canvas>
-
-                    <div id="weatherChartMessage"
-                         class="weather-chart-message">
-                        Select a location and variable to explore
-                        historical weather data.
-                    </div>
-                </div>
-
+            <div class="future-risk-chart">
+                <canvas id="futureRiskChart"></canvas>
             </div>
 
-            <!-- CURRENT WEATHER -->
+            <!-- FUTURE RISK TABLE -->
 
-            <div class="weather-panel">
+            <h3>Daily Forecast Details</h3>
 
-                <h2>Current Weather</h2>
+            <div class="future-risk-table-wrapper">
 
-                <div class="current-weather-box">
+                <table class="future-risk-table">
 
-                    <h3 id="currentWeatherLocation">
-                        {{ location | default('Gujarat') }}
-                    </h3>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Mean Temp (°C)</th>
+                            <th>Humidity (%)</th>
+                            <th>Rainfall (mm)</th>
+                            <th>Wind (km/h)</th>
+                            <th>Soil Moisture</th>
+                            <th>Score</th>
+                            <th>Indicator</th>
+                        </tr>
+                    </thead>
 
-                    <p>
-                        Temperature:
-                        <strong id="currentTemperature">-- °C</strong>
-                    </p>
+                    <tbody id="futureRiskTableBody">
+                        <tr>
+                            <td colspan="8">Loading forecast...</td>
+                        </tr>
+                    </tbody>
 
-                    <p>
-                        Humidity:
-                        <strong id="currentHumidity">-- %</strong>
-                    </p>
-
-                    <p>
-                        Rainfall:
-                        <strong id="currentRainfall">-- mm</strong>
-                    </p>
-
-                    <p>
-                        Wind Speed:
-                        <strong id="currentWind">-- km/h</strong>
-                    </p>
-
-                    <p id="currentWeatherTime">
-                        Current weather data not connected.
-                    </p>
-
-                    <span class="weather-status" id="currentWeatherStatus">
-                        Current weather integration pending.
-                    </span>
-
-                </div>
-
-            </div>
-
-            <!-- DATA SOURCE -->
-
-            <div class="weather-panel">
-
-                <h2>Weather Dataset Information</h2>
-
-                <div class="weather-info-grid">
-
-                    <p><strong>Data source:</strong> Open-Meteo</p>
-
-                    <p>
-                        <strong>Data type:</strong>
-                        Historical daily weather aggregated monthly
-                    </p>
-
-                    <p>
-                        <strong>Study regions:</strong>
-                        Gujarat and Rajasthan
-                    </p>
-
-                    <p>
-                        <strong>Study period:</strong>
-                        1985–2020
-                    </p>
-
-                    <p>
-                        <strong>Variables:</strong>
-                        Temperature, rainfall, humidity,
-                        wind and soil moisture
-                    </p>
-
-                    <p>
-                        <strong>NDVI period:</strong>
-                        2019–2023
-                    </p>
-
-                </div>
+                </table>
 
             </div>
 
         </section>
 
-    </div>
+        <!-- HISTORICAL WEATHER FILTERS -->
+
+        <div class="weather-panel" id="weather-monitoring">
+
+            <h2>Weather Filters</h2>
+
+            <div class="weather-filters">
+
+                <div>
+                    <label for="weatherLocation">
+                        Select Location
+                    </label>
+
+                    <select id="weatherLocation">
+                        <option value="Gujarat">Gujarat</option>
+                        <option value="Rajasthan">Rajasthan</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="weatherYear">
+                        Select Year
+                    </label>
+
+                    <select id="weatherYear">
+                        <option value="all">All Years</option>
+                        <option value="2019">2019</option>
+                        <option value="2020">2020</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="weatherMetric">
+                        Select Variable
+                    </label>
+
+                    <select id="weatherMetric">
+                        <option value="temperature">Temperature</option>
+                        <option value="rainfall">Rainfall</option>
+                        <option value="humidity">Relative Humidity</option>
+                        <option value="wind">Wind Speed</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <p id="weatherFilterDescription">
+                Selected location: Gujarat | Period: All Years
+            </p>
+
+        </div>
+
+        <!-- HISTORICAL WEATHER SUMMARY -->
+
+        <div class="weather-cards">
+
+            <div class="weather-card">
+                <h3>Temperature</h3>
+                <p id="weatherTemperature">-- °C</p>
+                <small>Historical weather data</small>
+            </div>
+
+            <div class="weather-card">
+                <h3>Rainfall</h3>
+                <p id="weatherRainfall">-- mm</p>
+                <small>Historical weather data</small>
+            </div>
+
+            <div class="weather-card">
+                <h3>Relative Humidity</h3>
+                <p id="weatherHumidity">-- %</p>
+                <small>Historical weather data</small>
+            </div>
+
+            <div class="weather-card">
+                <h3>Wind Speed</h3>
+                <p id="weatherWind">-- km/h</p>
+                <small>Historical weather data</small>
+            </div>
+
+        </div>
+
+        <!-- HISTORICAL WEATHER GRAPH -->
+
+        <div class="weather-panel">
+
+            <h2>Historical Weather Trend</h2>
+
+            <p>
+                Explore changes in temperature, rainfall,
+                humidity and wind speed over time.
+            </p>
+
+            <div class="weather-chart-container">
+                <canvas id="weatherTrendChart"></canvas>
+
+                <div id="weatherChartMessage"
+                     class="weather-chart-message">
+                    Select a location and variable to explore
+                    historical weather data.
+                </div>
+            </div>
+
+        </div>
+
+        <!-- CURRENT WEATHER -->
+
+        <div class="weather-panel">
+
+            <h2>Current Weather</h2>
+
+            <div class="current-weather-box">
+
+                <h3 id="currentWeatherLocation">
+                    {{ location | default('Gujarat') }}
+                </h3>
+
+                <p>
+                    Temperature:
+                    <strong id="currentTemperature">-- °C</strong>
+                </p>
+
+                <p>
+                    Humidity:
+                    <strong id="currentHumidity">-- %</strong>
+                </p>
+
+                <p>
+                    Rainfall:
+                    <strong id="currentRainfall">-- mm</strong>
+                </p>
+
+                <p>
+                    Wind Speed:
+                    <strong id="currentWind">-- km/h</strong>
+                </p>
+
+                <p id="currentWeatherTime">
+                    Current weather data not connected.
+                </p>
+
+                <span class="weather-status"
+                      id="currentWeatherStatus">
+                    Current weather integration pending.
+                </span>
+
+            </div>
+
+        </div>
+
+        <!-- DATA SOURCE -->
+
+        <div class="weather-panel">
+
+            <h2>Weather Dataset Information</h2>
+
+            <div class="weather-info-grid">
+
+                <p><strong>Data source:</strong> Open-Meteo</p>
+
+                <p>
+                    <strong>Data type:</strong>
+                    Historical daily weather aggregated monthly
+                </p>
+
+                <p>
+                    <strong>Study regions:</strong>
+                    Gujarat and Rajasthan
+                </p>
+
+                <p>
+                    <strong>Study period:</strong>
+                    1985–2020
+                </p>
+
+                <p>
+                    <strong>Variables:</strong>
+                    Temperature, rainfall, humidity,
+                    wind and soil moisture
+                </p>
+
+                <p>
+                    <strong>NDVI period:</strong>
+                    2019–2023
+                </p>
+
+            </div>
+
+        </div>
+
+    </main>
 
     <!-- FOOTER -->
 
@@ -767,13 +996,15 @@
         </p>
     </footer>
 
-    <!-- JAVASCRIPT -->
+    <!-- EXISTING WEATHER JAVASCRIPT -->
 
     <script src="{{ url_for('static', filename='js/weather.js') }}"></script>
 
     <script>
 
-        // RISK GAUGE
+        // ==========================================
+        // HISTORICAL ML RISK GAUGE
+        // ==========================================
 
         const riskText =
             document.getElementById("riskProbability")?.textContent || "";
@@ -849,6 +1080,449 @@
             }]
 
         });
+
+    </script>
+
+    <!-- ==========================================
+         FUTURE DATE WEATHER FORECAST
+    =========================================== -->
+
+    <script>
+
+        const futureRegion =
+            document.getElementById("futureRegion");
+
+        const futureDate =
+            document.getElementById("futureDate");
+
+        const futureStatus =
+            document.getElementById("futureWeatherStatus");
+
+        const futureResult =
+            document.getElementById("futureWeatherResult");
+
+
+        async function loadAvailableForecastDates() {
+
+            const region = futureRegion.value;
+
+            futureStatus.textContent =
+                "Loading available forecast dates...";
+
+            futureDate.disabled = true;
+
+            try {
+
+                const response = await fetch(
+                    `/weather-forecast/${region}`
+                );
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        data.message || "Unable to load forecast."
+                    );
+                }
+
+                const dates = data["16_day_forecast"].time;
+
+                futureDate.min = dates[0];
+                futureDate.max = dates[dates.length - 1];
+
+                futureDate.value = dates[0];
+
+                futureDate.disabled = false;
+
+                futureStatus.textContent =
+                    `Available forecast: ${dates[0]} to ${dates[dates.length - 1]}`;
+
+                futureResult.innerHTML = "";
+
+                document.getElementById(
+                    "selectedForecastDate"
+                ).textContent = dates[0];
+
+            } catch (error) {
+
+                futureStatus.textContent =
+                    "Forecast error: " + error.message;
+
+            }
+
+        }
+
+
+        // ==========================================
+        // FETCH WEATHER FOR SELECTED DATE
+        // ==========================================
+
+        async function getSelectedDateWeather() {
+
+            const region = futureRegion.value;
+            const selectedDate = futureDate.value;
+
+            if (!selectedDate) {
+                futureStatus.textContent =
+                    "Please select a date.";
+                return;
+            }
+
+            futureStatus.textContent =
+                "Fetching selected date weather...";
+
+            futureResult.innerHTML = "";
+
+            try {
+
+                const response = await fetch(
+                    `/weather-forecast/${region}/${selectedDate}`
+                );
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        data.message || "Unable to retrieve weather."
+                    );
+                }
+
+                futureStatus.textContent =
+                    "Weather forecast successfully retrieved.";
+
+                document.getElementById(
+                    "temperatureValue"
+                ).textContent = data.temperature_max + " °C";
+
+                document.getElementById(
+                    "humidityValue"
+                ).textContent = data.humidity + " %";
+
+                document.getElementById(
+                    "rainfallValue"
+                ).textContent = data.rainfall + " mm";
+
+                document.getElementById(
+                    "windSpeedValue"
+                ).textContent = data.wind_speed + " km/h";
+
+                document.getElementById(
+                    "ndviValue"
+                ).textContent = "Not available";
+
+                document.getElementById(
+                    "selectedForecastDate"
+                ).textContent = data.date;
+
+                futureResult.innerHTML = `
+                    <h3>Weather Forecast for ${data.date}</h3>
+
+                    <p>📍 Region: ${data.region} (${data.city})</p>
+
+                    <p>🌡 Maximum Temperature:
+                        ${data.temperature_max} °C
+                    </p>
+
+                    <p>🌡 Minimum Temperature:
+                        ${data.temperature_min} °C
+                    </p>
+
+                    <p>💧 Average Humidity:
+                        ${data.humidity} %
+                    </p>
+
+                    <p>🌧 Rainfall:
+                        ${data.rainfall} mm
+                    </p>
+
+                    <p>☔ Rain Probability:
+                        ${data.rain_probability} %
+                    </p>
+
+                    <p>💨 Wind Speed:
+                        ${data.wind_speed} km/h
+                    </p>
+
+                    <p style="margin-top:15px;color:#68776c;">
+                        Weather forecast retrieved. Locust risk
+                        probability requires a compatible
+                        forecast-trained model.
+                    </p>
+                `;
+
+            } catch (error) {
+
+                futureStatus.textContent =
+                    "Error: " + error.message;
+
+            }
+
+        }
+
+
+        futureRegion.addEventListener("change", function () {
+
+            const predictionRegion =
+                document.querySelector('select[name="region"]');
+
+            if (predictionRegion) {
+                predictionRegion.value = futureRegion.value;
+            }
+
+            const locationSelect =
+                document.getElementById("locationSelect");
+
+            if (locationSelect) {
+                locationSelect.value = futureRegion.value;
+            }
+
+            loadAvailableForecastDates();
+
+        });
+
+        loadAvailableForecastDates();
+
+    </script>
+
+    <!-- ==========================================
+         16-DAY FUTURE ENVIRONMENTAL RISK FORECAST
+    =========================================== -->
+
+    <script>
+
+        let futureRiskChart = null;
+
+        const riskRegionSelect =
+            document.getElementById("futureRiskRegion");
+
+
+        async function loadFutureRiskForecast() {
+
+            const region = riskRegionSelect.value;
+
+            const status =
+                document.getElementById("futureRiskStatus");
+
+            const tableBody =
+                document.getElementById("futureRiskTableBody");
+
+            status.textContent =
+                "Loading " + region + " environmental forecast...";
+
+            tableBody.innerHTML =
+                '<tr><td colspan="8">Loading forecast...</td></tr>';
+
+            try {
+
+                const response = await fetch(
+                    `/future-risk/${region}`
+                );
+
+                const data = await response.json();
+
+                if (!response.ok || data.status !== "success") {
+                    throw new Error(
+                        data.message || "Unable to load forecast."
+                    );
+                }
+
+                const forecast = data.forecast;
+                const summary = data.risk_summary;
+
+                if (!Array.isArray(forecast) || forecast.length === 0) {
+                    throw new Error("No forecast records received.");
+                }
+
+                // UPDATE SUMMARY CARDS
+
+                document.getElementById(
+                    "futureHighCount"
+                ).textContent = summary.high;
+
+                document.getElementById(
+                    "futureModerateCount"
+                ).textContent = summary.moderate;
+
+                document.getElementById(
+                    "futureLowCount"
+                ).textContent = summary.low;
+
+
+                // UPDATE STATUS
+
+                status.textContent =
+                    `${data.city}, ${data.region} | ${data.forecast_days}-day environmental forecast`;
+
+
+                // UPDATE FORECAST TABLE
+
+                tableBody.innerHTML = "";
+
+                forecast.forEach(day => {
+
+                    const row = document.createElement("tr");
+
+                    const values = [
+                        day.date,
+                        day.temp_mean,
+                        day.humidity,
+                        day.precipitation,
+                        day.wind_speed_max,
+                        day.soil_moisture,
+                        day.risk_score
+                    ];
+
+                    values.forEach(value => {
+
+                        const cell =
+                            document.createElement("td");
+
+                        cell.textContent =
+                            value === null || value === undefined
+                                ? "--"
+                                : value;
+
+                        row.appendChild(cell);
+
+                    });
+
+                    const riskCell =
+                        document.createElement("td");
+
+                    riskCell.textContent = day.risk_level;
+
+                    const level =
+                        String(day.risk_level).toLowerCase();
+
+                    if (level === "high") {
+                        riskCell.className = "future-risk-high";
+                    } else if (level === "moderate") {
+                        riskCell.className = "future-risk-moderate";
+                    } else {
+                        riskCell.className = "future-risk-low";
+                    }
+
+                    row.appendChild(riskCell);
+
+                    tableBody.appendChild(row);
+
+                });
+
+
+                // UPDATE FUTURE RISK CHART
+
+                const dates =
+                    forecast.map(day => day.date);
+
+                const scores =
+                    forecast.map(day => Number(day.risk_score));
+
+                const chartCanvas =
+                    document.getElementById("futureRiskChart");
+
+                if (futureRiskChart) {
+                    futureRiskChart.destroy();
+                }
+
+                futureRiskChart = new Chart(chartCanvas, {
+
+                    type: "line",
+
+                    data: {
+
+                        labels: dates,
+
+                        datasets: [{
+
+                            label: "Environmental Risk Score",
+
+                            data: scores,
+
+                            borderColor: "#267343",
+
+                            backgroundColor:
+                                "rgba(38, 115, 67, 0.12)",
+
+                            fill: true,
+
+                            tension: 0.3,
+
+                            pointRadius: 4,
+
+                            pointHoverRadius: 7
+
+                        }]
+
+                    },
+
+                    options: {
+
+                        responsive: true,
+
+                        maintainAspectRatio: false,
+
+                        scales: {
+
+                            y: {
+
+                                min: 0,
+
+                                max: 100,
+
+                                title: {
+                                    display: true,
+                                    text: "Environmental Score"
+                                }
+
+                            },
+
+                            x: {
+
+                                title: {
+                                    display: true,
+                                    text: "Forecast Date"
+                                }
+
+                            }
+
+                        },
+
+                        plugins: {
+
+                            legend: {
+                                display: true
+                            }
+
+                        }
+
+                    }
+
+                });
+
+            } catch (error) {
+
+                status.textContent =
+                    "Forecast error: " + error.message;
+
+                tableBody.innerHTML =
+                    '<tr><td colspan="8">Unable to load forecast. Check the Flask API.</td></tr>';
+
+            }
+
+        }
+
+
+        // CHANGE REGION AND RELOAD FORECAST
+
+        riskRegionSelect.addEventListener(
+            "change",
+            loadFutureRiskForecast
+        );
+
+
+        // LOAD INITIAL FORECAST
+
+        loadFutureRiskForecast();
 
     </script>
 
