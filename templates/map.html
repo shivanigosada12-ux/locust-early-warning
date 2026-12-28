@@ -3,33 +3,42 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>District Map — LocustGuard</title>
+    <title>District Map | LocustGuard</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-<canvas id="bgCanvas"></canvas>
 
-<header class="navbar">
-    <a class="brand" href="/">
-        <span class="brand-mark">🌿</span>
-        <span>LocustGuard</span>
-    </a>
-    <nav class="nav-links">
-        <a href="/">Home</a>
-        <a href="/dashboard">Dashboard</a>
-        <a href="/predict">Predict</a>
-        <a href="/ndvi" class="active">NDVI Map</a>
-        <a href="/alerts">Alerts</a>
-    </nav>
+<header class="site-header">
+    <div class="nav-inner">
+        <a class="brand" href="/">
+            <span class="brand-mark" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e4c17a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    <path d="M9 12l2 2 4-4"/>
+                </svg>
+            </span>
+            <span class="brand-text">
+                <span class="brand-name">LocustGuard</span>
+                <span class="brand-sub">Gujarat &amp; Rajasthan Advisory</span>
+            </span>
+        </a>
+        <nav class="nav-links">
+            <a href="/">Overview</a>
+            <a href="/dashboard">Dashboard</a>
+            <a href="/predict">Forecast Tool</a>
+            <a href="/ndvi" class="active">NDVI Map</a>
+            <a href="/alerts">Alerts</a>
+        </nav>
+    </div>
 </header>
 
 <main class="page-shell">
     <div class="page-header">
         <div>
             <h1>District-Level NDVI Map</h1>
-            <p>Hover districts to inspect average Sentinel-2 NDVI values for {{ selected_location }}.</p>
+            <p>OpenStreetMap choropleth showing mean Sentinel-2 NDVI for {{ selected_location }}.</p>
         </div>
-        <form action="/map" method="GET" class="filter-bar" style="margin:0;">
+        <form action="/map" method="GET" class="filter-bar">
             <div class="field" style="min-width:150px;">
                 <label for="location">State</label>
                 <select name="location" id="location" class="control">
@@ -48,11 +57,11 @@
                     <option value="all" {% if selected_year == "all" %}selected{% endif %}>All Years</option>
                 </select>
             </div>
-            <button type="submit" class="btn btn-primary">Update Map</button>
+            <button type="submit" class="btn btn-primary">Apply</button>
         </form>
     </div>
 
-    <section class="glass-card" style="padding:14px;">
+    <section class="card" style="padding:12px;">
         <iframe
             class="map-frame"
             style="height:640px;"
@@ -63,10 +72,11 @@
 </main>
 
 <footer class="site-footer">
-    <span>LocustGuard · OpenStreetMap District NDVI Choropleth</span>
-    <span>{{ selected_location }} · {{ "All Years (2019–2023)" if selected_year == "all" else selected_year }}</span>
+    <div class="footer-inner">
+        <span>LocustGuard · OpenStreetMap District NDVI Choropleth</span>
+        <span>{{ selected_location }} · {{ "All Years (2019–2023)" if selected_year == "all" else selected_year }}</span>
+    </div>
 </footer>
 
-<script src="{{ url_for('static', filename='js/ui3d.js') }}"></script>
 </body>
 </html>

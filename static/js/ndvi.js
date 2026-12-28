@@ -5,6 +5,11 @@ const chartMessage = document.getElementById("chartMessage");
 const chartCanvas = document.getElementById("ndviChart");
 const ndviMapFrame = document.getElementById("ndviMapFrame");
 
+const ndviCtx = chartCanvas.getContext("2d");
+const ndviGrad = ndviCtx.createLinearGradient(0, 0, 0, 280);
+ndviGrad.addColorStop(0, "rgba(29, 107, 66, 0.28)");
+ndviGrad.addColorStop(1, "rgba(29, 107, 66, 0.02)");
+
 const ndviChart = new Chart(chartCanvas, {
     type: "line",
     data: {
@@ -12,13 +17,14 @@ const ndviChart = new Chart(chartCanvas, {
         datasets: [{
             label: "Average NDVI",
             data: [],
-            borderColor: "#4ade80",
-            backgroundColor: "rgba(74, 222, 128, 0.16)",
-            borderWidth: 2.5,
-            tension: 0.35,
+            borderColor: "#1d6b42",
+            backgroundColor: ndviGrad,
+            borderWidth: 2.4,
+            tension: 0.3,
             fill: true,
             spanGaps: false,
-            pointRadius: 4,
+            pointRadius: 3.5,
+            pointBackgroundColor: "#1d6b42",
         }],
     },
     options: {
@@ -28,18 +34,25 @@ const ndviChart = new Chart(chartCanvas, {
             y: {
                 min: 0,
                 max: 0.9,
-                title: { display: true, text: "NDVI Value", color: "#98b5a4" },
-                ticks: { color: "#98b5a4" },
-                grid: { color: "rgba(134, 239, 172, 0.12)" },
+                title: { display: true, text: "NDVI Value", color: "#55645b" },
+                ticks: { color: "#55645b" },
+                grid: { color: "#e6ebe4" },
             },
             x: {
-                title: { display: true, text: "Month", color: "#98b5a4" },
-                ticks: { color: "#98b5a4" },
-                grid: { color: "rgba(134, 239, 172, 0.1)" },
+                title: { display: true, text: "Month", color: "#55645b" },
+                ticks: { color: "#55645b" },
+                grid: { display: false },
             },
         },
         plugins: {
-            legend: { labels: { color: "#d7eee0" } },
+            legend: { labels: { color: "#2c3b32" } },
+            tooltip: {
+                backgroundColor: "#163728",
+                titleColor: "#ffffff",
+                bodyColor: "#e8eee8",
+                padding: 10,
+                cornerRadius: 6,
+            },
         },
     },
 });

@@ -3,42 +3,51 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NDVI Map — LocustGuard</title>
+    <title>NDVI Map | LocustGuard</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
-<canvas id="bgCanvas"></canvas>
 
-<header class="navbar">
-    <a class="brand" href="/">
-        <span class="brand-mark">🌿</span>
-        <span>LocustGuard</span>
-    </a>
-    <nav class="nav-links">
-        <a href="/">Home</a>
-        <a href="/dashboard">Dashboard</a>
-        <a href="/predict">Predict</a>
-        <a href="/ndvi" class="active">NDVI Map</a>
-        <a href="/alerts">Alerts</a>
-    </nav>
+<header class="site-header">
+    <div class="nav-inner">
+        <a class="brand" href="/">
+            <span class="brand-mark" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e4c17a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    <path d="M9 12l2 2 4-4"/>
+                </svg>
+            </span>
+            <span class="brand-text">
+                <span class="brand-name">LocustGuard</span>
+                <span class="brand-sub">Gujarat &amp; Rajasthan Advisory</span>
+            </span>
+        </a>
+        <nav class="nav-links">
+            <a href="/">Overview</a>
+            <a href="/dashboard">Dashboard</a>
+            <a href="/predict">Forecast Tool</a>
+            <a href="/ndvi" class="active">NDVI Map</a>
+            <a href="/alerts">Alerts</a>
+        </nav>
+    </div>
 </header>
 
 <main class="page-shell">
     <div class="page-header">
         <div>
-            <h1>Satellite NDVI Monitoring</h1>
-            <p>Track Sentinel-2 vegetation greenness across Gujarat and Rajasthan districts (2019–2023).</p>
+            <h1>Satellite NDVI Vegetation Monitoring</h1>
+            <p>District-level Sentinel-2 vegetation greenness across Gujarat and Rajasthan (2019–2023).</p>
         </div>
-        <div class="filter-bar" style="margin:0;">
-            <div class="field" style="min-width:160px;">
+        <div class="filter-bar">
+            <div class="field" style="min-width:155px;">
                 <label for="location">State</label>
                 <select id="location" class="control">
                     <option value="Gujarat">Gujarat</option>
                     <option value="Rajasthan">Rajasthan</option>
                 </select>
             </div>
-            <div class="field" style="min-width:150px;">
+            <div class="field" style="min-width:140px;">
                 <label for="year">Year</label>
                 <select id="year" class="control">
                     <option value="all">All Years</option>
@@ -52,80 +61,82 @@
         </div>
     </div>
 
-    <p id="filterDescription" class="kpi-meta" style="margin-bottom:18px;">Showing Gujarat, all available years.</p>
+    <p id="filterDescription" class="kpi-meta" style="margin-bottom:14px;">Showing Gujarat, all available years.</p>
 
     <section class="grid-4">
-        <div class="glass-card tilt-card">
+        <div class="card card-accent">
             <div class="kpi-label">Average NDVI</div>
             <div class="kpi-value" id="averageNDVI">--</div>
             <p class="kpi-meta">Mean vegetation index</p>
         </div>
-        <div class="glass-card tilt-card">
+        <div class="card card-accent">
             <div class="kpi-label">Minimum NDVI</div>
             <div class="kpi-value" id="minimumNDVI">--</div>
             <p class="kpi-meta">Lowest monthly mean</p>
         </div>
-        <div class="glass-card tilt-card">
+        <div class="card card-accent">
             <div class="kpi-label">Maximum NDVI</div>
             <div class="kpi-value" id="maximumNDVI">--</div>
             <p class="kpi-meta">Peak monthly mean</p>
         </div>
-        <div class="glass-card tilt-card">
+        <div class="card card-accent">
             <div class="kpi-label">Months Available</div>
             <div class="kpi-value" id="ndviRecords">--</div>
-            <p class="kpi-meta">Observed months</p>
+            <p class="kpi-meta">Observed calendar months</p>
         </div>
     </section>
 
-    <section class="glass-card section-gap">
-        <h2 class="card-title">📈 Monthly NDVI Trend</h2>
+    <section class="card section-gap">
+        <h2 class="card-title">Monthly NDVI Trend</h2>
+        <p class="card-sub">Average vegetation index across observed districts.</p>
         <div class="chart-box">
             <canvas id="ndviChart"></canvas>
             <div id="chartMessage" class="chart-overlay">Loading NDVI data...</div>
         </div>
     </section>
 
-    <section class="glass-card section-gap">
+    <section class="card section-gap">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
             <div>
-                <h2 class="card-title">🗺️ Interactive District NDVI Map</h2>
-                <p class="card-sub" style="margin-bottom:0;">Hover any district to inspect average NDVI value. Grey areas indicate unavailable observations.</p>
+                <h2 class="card-title">District NDVI Choropleth</h2>
+                <p class="card-sub" style="margin-bottom:0;">Hover any district for its mean NDVI value. Grey areas denote missing satellite observations.</p>
             </div>
-            <a href="/map" class="btn btn-secondary">Full-Page Map →</a>
+            <a href="/map" class="btn btn-secondary">Open Standalone Map</a>
         </div>
         <iframe id="ndviMapFrame" class="map-frame" src="/map?location=Gujarat&year=all" title="District NDVI Map" loading="lazy"></iframe>
     </section>
 
     <section class="grid-4 section-gap">
-        <div class="glass-card">
-            <span class="ndvi-swatch" style="background:#38bdf8;"></span>
-            <strong>Below 0</strong>
-            <p class="kpi-meta">Water, clouds, or non-vegetated surface.</p>
+        <div class="card">
+            <span class="ndvi-swatch" style="background:#2d6f9e;"></span>
+            <strong>Below 0.0</strong>
+            <p class="kpi-meta">Water bodies, cloud cover, or non-vegetated surfaces.</p>
         </div>
-        <div class="glass-card">
-            <span class="ndvi-swatch" style="background:#d97706;"></span>
+        <div class="card">
+            <span class="ndvi-swatch" style="background:#c47a2c;"></span>
             <strong>0.0 – 0.2</strong>
-            <p class="kpi-meta">Bare soil or very sparse vegetation.</p>
+            <p class="kpi-meta">Bare soil, desert sand, or sparse scrub.</p>
         </div>
-        <div class="glass-card">
-            <span class="ndvi-swatch" style="background:#84cc16;"></span>
+        <div class="card">
+            <span class="ndvi-swatch" style="background:#8aa83b;"></span>
             <strong>0.2 – 0.4</strong>
-            <p class="kpi-meta">Sparse to moderate vegetation cover.</p>
+            <p class="kpi-meta">Sparse to moderate seasonal vegetation.</p>
         </div>
-        <div class="glass-card">
-            <span class="ndvi-swatch" style="background:#22c55e;"></span>
+        <div class="card">
+            <span class="ndvi-swatch" style="background:#1d6b42;"></span>
             <strong>Above 0.4</strong>
-            <p class="kpi-meta">Moderate to dense green vegetation.</p>
+            <p class="kpi-meta">Moderate to dense active vegetation cover.</p>
         </div>
     </section>
 </main>
 
 <footer class="site-footer">
-    <span>LocustGuard · Sentinel-2 NDVI Vegetation Monitoring</span>
-    <span>Gujarat &amp; Rajasthan · 2019–2023</span>
+    <div class="footer-inner">
+        <span>LocustGuard · Sentinel-2 NDVI Archive</span>
+        <span>Gujarat &amp; Rajasthan · 2019–2023</span>
+    </div>
 </footer>
 
-<script src="{{ url_for('static', filename='js/ui3d.js') }}"></script>
 <script src="{{ url_for('static', filename='js/ndvi.js') }}"></script>
 </body>
 </html>

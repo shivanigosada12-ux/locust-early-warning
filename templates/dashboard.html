@@ -3,36 +3,45 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard — LocustGuard</title>
+    <title>Dashboard | LocustGuard</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
-<canvas id="bgCanvas"></canvas>
 
-<header class="navbar">
-    <a class="brand" href="/">
-        <span class="brand-mark">🌿</span>
-        <span>LocustGuard</span>
-    </a>
-    <nav class="nav-links">
-        <a href="/">Home</a>
-        <a href="/dashboard" class="active">Dashboard</a>
-        <a href="/predict">Predict</a>
-        <a href="/ndvi">NDVI Map</a>
-        <a href="/alerts">Alerts</a>
-    </nav>
+<header class="site-header">
+    <div class="nav-inner">
+        <a class="brand" href="/">
+            <span class="brand-mark" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e4c17a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    <path d="M9 12l2 2 4-4"/>
+                </svg>
+            </span>
+            <span class="brand-text">
+                <span class="brand-name">LocustGuard</span>
+                <span class="brand-sub">Gujarat &amp; Rajasthan Advisory</span>
+            </span>
+        </a>
+        <nav class="nav-links">
+            <a href="/">Overview</a>
+            <a href="/dashboard" class="active">Dashboard</a>
+            <a href="/predict">Forecast Tool</a>
+            <a href="/ndvi">NDVI Map</a>
+            <a href="/alerts">Alerts</a>
+        </nav>
+    </div>
 </header>
 
 <main class="page-shell">
     <div class="page-header">
         <div>
-            <h1>Monitoring &amp; Future Risk Dashboard</h1>
-            <p>12-month future outbreak outlook, live 7-day rolling forecast, verified model metrics, and climate history.</p>
+            <h1>Regional Monitoring Dashboard</h1>
+            <p>12-month outbreak outlook, live 7-day forecast conditions, and historical climate records for {{ location }}.</p>
         </div>
-        <form method="GET" action="/dashboard" class="filter-bar" style="margin:0;">
+        <form method="GET" action="/dashboard" class="filter-bar">
             <div class="field" style="min-width:190px;">
-                <label for="dashboardRegion">Active Region</label>
+                <label for="dashboardRegion">Monitoring Region</label>
                 <select id="dashboardRegion" name="location" class="control" onchange="this.form.submit()">
                     <option value="Gujarat" {% if location == 'Gujarat' %}selected{% endif %}>Gujarat</option>
                     <option value="Rajasthan" {% if location == 'Rajasthan' %}selected{% endif %}>Rajasthan</option>
@@ -41,67 +50,98 @@
         </form>
     </div>
 
-    <!-- KPI ROW -->
     {% set nm_level = 'high' if (next_month and next_month.risk_level == 'High Risk') else ('moderate' if (next_month and next_month.risk_level == 'Moderate Risk') else 'low') %}
+    {% set nm_pct = next_month.probability if next_month else 0 %}
+
     <section class="grid-4">
-        <div class="glass-card tilt-card">
-            <div class="kpi-label">Next Month Risk</div>
+        <div class="card card-accent{% if nm_level == 'high' %}-red{% elif nm_level == 'moderate' %}-amber{% endif %}">
+            <div class="kpi-label">Next-Month Risk</div>
             <div class="kpi-value">{{ next_month.probability if next_month else '--' }}%</div>
-            <span class="badge badge-{{ nm_level }}">{{ next_month.risk_level if next_month else 'Unavailable' }}</span>
+            <span class="status-tag status-{{ nm_level }}">{{ next_month.risk_level if next_month else 'Unavailable' }}</span>
             <p class="kpi-meta" style="margin-top:8px;">{{ next_month.label if next_month else '' }}</p>
         </div>
-        <div class="glass-card tilt-card">
-            <div class="kpi-label">Current / Forecast Temp</div>
+
+        <div class="card card-accent">
+            <div class="kpi-label">Forecast Temperature</div>
             <div class="kpi-value" id="liveTemp">-- °C</div>
-            <p class="kpi-meta" id="liveCity">Connecting Open-Meteo...</p>
+            <p class="kpi-meta" id="liveCity">Connecting to Open-Meteo</p>
         </div>
-        <div class="glass-card tilt-card">
+
+        <div class="card card-accent">
             <div class="kpi-label">Daily Precipitation</div>
             <div class="kpi-value" id="liveRain">-- mm</div>
-            <p class="kpi-meta">Used in 31-day rolling model</p>
+            <p class="kpi-meta">Feeds 31-day rolling lag window</p>
         </div>
-        <div class="glass-card tilt-card">
-            <div class="kpi-label">Avg Vegetation (NDVI)</div>
+
+        <div class="card card-accent">
+            <div class="kpi-label">Average NDVI</div>
             <div class="kpi-value">{{ avg_ndvi }}</div>
-            <p class="kpi-meta">Sentinel-2 (2019–2023)</p>
+            <p class="kpi-meta">Sentinel-2 archive (2019–2023)</p>
         </div>
     </section>
 
-    <!-- 12-MONTH FUTURE OUTBREAK OUTLOOK -->
-    <section class="grid-3 section-gap" style="grid-template-columns: 1.65fr 0.75fr;">
-        <div class="glass-card">
-            <h2 class="card-title">🔮 12-Month Future Outbreak Outlook — {{ location }}</h2>
-            <p class="card-sub">Projected monthly probability using leak-free dual-ensemble models + 1985–2020 climatology baselines.</p>
+    <section class="grid-main-side section-gap">
+        <div class="card">
+            <h2 class="card-title">12-Month Outbreak Risk Outlook — {{ location }}</h2>
+            <p class="card-sub">Monthly probability projections from both leak-free ensembles using 1985–2020 climatology baselines.</p>
             <div class="chart-box">
                 <canvas id="outlookChart"></canvas>
             </div>
         </div>
 
-        <div class="glass-card tilt-card" style="display:flex;flex-direction:column;justify-content:center;">
-            <div class="risk-orb-wrap">
-                <div class="risk-orb {{ nm_level }}">
-                    <div style="text-align:center;">
-                        <div class="risk-orb-value">{{ next_month.probability if next_month else '--' }}%</div>
-                        <div class="risk-orb-label">{{ next_month.label if next_month else 'Next Month' }}</div>
+        <aside class="card card-accent{% if nm_level == 'high' %}-red{% elif nm_level == 'moderate' %}-amber{% endif %}">
+            <h2 class="card-title">Next-Month Assessment</h2>
+            <p class="card-sub">{{ next_month.label if next_month else 'Upcoming period' }} · {{ next_month.season if next_month else '' }}</p>
+
+            <div class="risk-summary-box">
+                <div class="risk-big-row">
+                    <div class="risk-big-num {{ nm_level }}">{{ next_month.probability if next_month else '--' }}%</div>
+                    <span class="status-tag status-{{ nm_level }}">{{ next_month.risk_level if next_month else 'N/A' }}</span>
+                </div>
+
+                <div>
+                    <div class="risk-meter">
+                        <div class="risk-meter-marker" style="left:{{ nm_pct }}%;"></div>
+                    </div>
+                    <div class="risk-scale-labels">
+                        <span>0% Low</span>
+                        <span>30%</span>
+                        <span>60%</span>
+                        <span>100% High</span>
                     </div>
                 </div>
-                <span class="badge badge-{{ nm_level }}">{{ next_month.risk_level if next_month else 'N/A' }}</span>
-                <p class="kpi-meta" style="text-align:center;">
-                    Regional: {{ next_month.regional_probability if next_month else '--' }}% · Belt: {{ next_month.belt_probability if next_month else '--' }}%
-                </p>
-                <a href="/predict" class="btn btn-primary" style="width:100%;margin-top:8px;">Test Custom Future Date →</a>
+
+                <div class="kv-list" style="margin-top:6px;">
+                    <div class="kv-row">
+                        <span class="kv-key">Regional Ensemble</span>
+                        <span class="kv-val">{{ next_month.regional_probability if next_month else '--' }}%</span>
+                    </div>
+                    <div class="kv-row">
+                        <span class="kv-key">GLAD42 Belt Ensemble</span>
+                        <span class="kv-val">{{ next_month.belt_probability if next_month else '--' }}%</span>
+                    </div>
+                    <div class="kv-row">
+                        <span class="kv-key">Baseline Mean Temp</span>
+                        <span class="kv-val">{{ next_month.temp_mean if next_month else '--' }} °C</span>
+                    </div>
+                    <div class="kv-row">
+                        <span class="kv-key">Baseline Rainfall</span>
+                        <span class="kv-val">{{ next_month.precipitation if next_month else '--' }} mm</span>
+                    </div>
+                </div>
+
+                <a href="/predict" class="btn btn-primary" style="width:100%;margin-top:6px;">Test Custom Scenario</a>
             </div>
-        </div>
+        </aside>
     </section>
 
-    <!-- LIVE 7-DAY FORECAST -->
-    <section class="glass-card section-gap">
+    <section class="card section-gap">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
             <div>
-                <h2 class="card-title">📡 Live 7-Day Rolling Forecast &amp; Dual-Model Risk</h2>
-                <p class="card-sub" id="liveForecastStatus" style="margin-bottom:0;">Loading live forecast...</p>
+                <h2 class="card-title">7-Day Rolling Forecast &amp; Risk Assessment</h2>
+                <p class="card-sub" id="liveForecastStatus" style="margin-bottom:0;">Loading forecast data...</p>
             </div>
-            <span class="badge badge-info">31-Day Lag Window</span>
+            <span class="status-tag status-info">31-Day Lag Window</span>
         </div>
         <div class="table-wrap">
             <table class="data-table">
@@ -110,7 +150,7 @@
                         <th>Date</th>
                         <th>Mean Temp</th>
                         <th>Humidity</th>
-                        <th>Rain</th>
+                        <th>Rainfall</th>
                         <th>Wind</th>
                         <th>Soil Moisture</th>
                         <th>Outbreak Prob.</th>
@@ -124,26 +164,25 @@
         </div>
     </section>
 
-    <!-- HISTORICAL EXPLORER + MODEL METRICS -->
-    <section class="grid-3 section-gap" style="grid-template-columns: 1.45fr 0.95fr;">
-        <div class="glass-card">
+    <section class="grid-main-side section-gap">
+        <div class="card">
             <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
                 <div>
-                    <h2 class="card-title">📊 Historical Climate Explorer</h2>
-                    <p class="card-sub" style="margin-bottom:0;">Verified weather trends (1985–2020) for {{ location }}.</p>
+                    <h2 class="card-title">Historical Climate Archive (1985–2020)</h2>
+                    <p class="card-sub" style="margin-bottom:0;">Monthly meteorological series for {{ location }}.</p>
                 </div>
-                <div class="filter-bar" style="margin:0;">
-                    <div class="field" style="min-width:120px;">
+                <div class="filter-bar">
+                    <div class="field" style="min-width:115px;">
                         <label for="histYear">Year</label>
                         <select id="histYear" class="control">
                             <option value="2020" selected>2020</option>
-                            <option value="all">1985–2020</option>
+                            <option value="all">All (1985–2020)</option>
                             {% for y in range(2019, 1984, -1) %}
                             <option value="{{ y }}">{{ y }}</option>
                             {% endfor %}
                         </select>
                     </div>
-                    <div class="field" style="min-width:140px;">
+                    <div class="field" style="min-width:135px;">
                         <label for="histMetric">Variable</label>
                         <select id="histMetric" class="control">
                             <option value="temperature">Temperature</option>
@@ -160,48 +199,49 @@
             </div>
         </div>
 
-        <div class="glass-card tilt-card">
-            <h2 class="card-title">🧠 Verified Model Performance</h2>
-            <p class="card-sub">Leak-free validation (no year IDs used).</p>
+        <aside class="card">
+            <h2 class="card-title">Model Validation Metrics</h2>
+            <p class="card-sub">Cross-validated without year identifiers.</p>
             {% if metrics %}
             <div style="display:grid;gap:16px;">
                 <div>
-                    <div style="display:flex;justify-content:space-between;font-size:0.9rem;">
-                        <strong>Regional Ensemble (5-Fold CV)</strong>
-                        <span>{{ (metrics.regional_ensemble.cv_5fold.accuracy * 100) | round(1) }}% Acc</span>
+                    <div style="display:flex;justify-content:space-between;font-size:0.88rem;">
+                        <strong>Regional Ensemble (CV)</strong>
+                        <span class="tabular">{{ (metrics.regional_ensemble.cv_5fold.accuracy * 100) | round(1) }}%</span>
                     </div>
                     <div class="metric-bar"><div class="metric-bar-fill" style="width:{{ (metrics.regional_ensemble.cv_5fold.accuracy * 100) | round(1) }}%"></div></div>
                     <p class="kpi-meta" style="margin-top:4px;">AUC {{ metrics.regional_ensemble.cv_5fold.roc_auc }} · F1 {{ (metrics.regional_ensemble.cv_5fold.f1 * 100) | round(1) }}% · Rec {{ (metrics.regional_ensemble.cv_5fold.recall * 100) | round(1) }}%</p>
                 </div>
                 <div>
-                    <div style="display:flex;justify-content:space-between;font-size:0.9rem;">
-                        <strong>GLAD42 Belt Ensemble (5-Fold CV)</strong>
-                        <span>{{ (metrics.belt_ensemble.cv_5fold.accuracy * 100) | round(1) }}% Acc</span>
+                    <div style="display:flex;justify-content:space-between;font-size:0.88rem;">
+                        <strong>GLAD42 Belt Ensemble (CV)</strong>
+                        <span class="tabular">{{ (metrics.belt_ensemble.cv_5fold.accuracy * 100) | round(1) }}%</span>
                     </div>
                     <div class="metric-bar"><div class="metric-bar-fill" style="width:{{ (metrics.belt_ensemble.cv_5fold.accuracy * 100) | round(1) }}%"></div></div>
-                    <p class="kpi-meta" style="margin-top:4px;">{{ metrics.belt_ensemble.training_rows }} monthly rows · AUC {{ metrics.belt_ensemble.cv_5fold.roc_auc }}</p>
+                    <p class="kpi-meta" style="margin-top:4px;">{{ "{:,}".format(metrics.belt_ensemble.training_rows) }} rows · AUC {{ metrics.belt_ensemble.cv_5fold.roc_auc }}</p>
                 </div>
                 <div>
-                    <div style="display:flex;justify-content:space-between;font-size:0.9rem;">
-                        <strong>Strict Future Split (2013–2020)</strong>
-                        <span>{{ (metrics.belt_ensemble.chronological_2013_2020.accuracy * 100) | round(1) }}% Acc</span>
+                    <div style="display:flex;justify-content:space-between;font-size:0.88rem;">
+                        <strong>Holdout Test (2013–2020)</strong>
+                        <span class="tabular">{{ (metrics.belt_ensemble.chronological_2013_2020.accuracy * 100) | round(1) }}%</span>
                     </div>
                     <div class="metric-bar"><div class="metric-bar-fill" style="width:{{ (metrics.belt_ensemble.chronological_2013_2020.accuracy * 100) | round(1) }}%"></div></div>
                     <p class="kpi-meta" style="margin-top:4px;">Precision {{ (metrics.belt_ensemble.chronological_2013_2020.precision * 100) | round(1) }}% · AUC {{ metrics.belt_ensemble.chronological_2013_2020.roc_auc }}</p>
                 </div>
             </div>
             {% endif %}
-        </div>
+        </aside>
     </section>
 </main>
 
 <footer class="site-footer">
-    <span>LocustGuard · Future-Ready Pest Outbreak Early Warning</span>
-    <span><a href="/alerts" style="color:#86efac;text-decoration:none;">View Alerts →</a></span>
+    <div class="footer-inner">
+        <span>LocustGuard · Regional Monitoring Dashboard</span>
+        <a href="/alerts">View Risk Alerts &rarr;</a>
+    </div>
 </footer>
 
 <script>window.OUTLOOK_DATA = {{ outlook | tojson }};</script>
-<script src="{{ url_for('static', filename='js/ui3d.js') }}"></script>
 <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 </body>
 </html>

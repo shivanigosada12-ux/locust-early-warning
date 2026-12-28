@@ -1,15 +1,16 @@
-/* ============================================================
-   LOCUSTGUARD — DASHBOARD (Future Outlook + Live Forecast + History)
-   ============================================================ */
+/* =====================================================================
+   LOCUSTGUARD — DASHBOARD CHARTS & FORECAST LOADER
+   Light editorial / meteorological styling
+   ===================================================================== */
 
 (function () {
     const regionSelect = document.getElementById("dashboardRegion");
     if (!regionSelect) return;
 
     const currentRegion = regionSelect.value;
-
-    const gridColor = "rgba(134, 239, 172, 0.12)";
-    const tickColor = "#98b5a4";
+    const gridColor = "#e6ebe4";
+    const tickColor = "#55645b";
+    const legendColor = "#2c3b32";
 
     function baseOptions(yTitle, maxY) {
         return {
@@ -17,10 +18,27 @@
             maintainAspectRatio: false,
             interaction: { mode: "index", intersect: false },
             plugins: {
-                legend: { labels: { color: "#d7eee0" } },
+                legend: {
+                    labels: {
+                        color: legendColor,
+                        boxWidth: 12,
+                        usePointStyle: true,
+                        pointStyle: "line",
+                    },
+                },
+                tooltip: {
+                    backgroundColor: "#163728",
+                    titleColor: "#ffffff",
+                    bodyColor: "#e8eee8",
+                    padding: 10,
+                    cornerRadius: 6,
+                },
             },
             scales: {
-                x: { ticks: { color: tickColor }, grid: { color: gridColor } },
+                x: {
+                    ticks: { color: tickColor },
+                    grid: { display: false },
+                },
                 y: {
                     min: 0,
                     max: maxY,
@@ -32,56 +50,57 @@
         };
     }
 
-    // 1. 12-Month Future Outbreak Outlook Chart
+    // 1. 12-Month Outbreak Outlook Chart with natural forest gradient fill
     const outlookCanvas = document.getElementById("outlookChart");
     if (outlookCanvas && typeof Chart !== "undefined" && Array.isArray(window.OUTLOOK_DATA)) {
-        const labels = window.OUTLOOK_DATA.map((d) => d.label);
-        const blended = window.OUTLOOK_DATA.map((d) => d.probability);
-        const regional = window.OUTLOOK_DATA.map((d) => d.regional_probability);
-        const belt = window.OUTLOOK_DATA.map((d) => d.belt_probability);
+        const ctx = outlookCanvas.getContext("2d");
+        const grad = ctx.createLinearGradient(0, 0, 0, 280);
+        grad.addColorStop(0, "rgba(29, 107, 66, 0.28)");
+        grad.addColorStop(1, "rgba(29, 107, 66, 0.02)");
 
         new Chart(outlookCanvas, {
             type: "line",
             data: {
-                labels,
+                labels: window.OUTLOOK_DATA.map((d) => d.label),
                 datasets: [
                     {
                         label: "Combined Risk (%)",
-                        data: blended,
-                        borderColor: "#4ade80",
-                        backgroundColor: "rgba(74, 222, 128, 0.18)",
-                        borderWidth: 3,
+                        data: window.OUTLOOK_DATA.map((d) => d.probability),
+                        borderColor: "#1d6b42",
+                        backgroundColor: grad,
+                        borderWidth: 2.5,
                         fill: true,
-                        tension: 0.36,
-                        pointRadius: 4,
+                        tension: 0.32,
+                        pointRadius: 3.5,
+                        pointBackgroundColor: "#1d6b42",
                     },
                     {
                         label: "Regional Ensemble (%)",
-                        data: regional,
-                        borderColor: "#22d3ee",
-                        borderWidth: 2,
+                        data: window.OUTLOOK_DATA.map((d) => d.regional_probability),
+                        borderColor: "#1d5b79",
+                        borderWidth: 1.8,
                         borderDash: [5, 4],
                         fill: false,
-                        tension: 0.36,
-                        pointRadius: 3,
+                        tension: 0.32,
+                        pointRadius: 2.5,
                     },
                     {
                         label: "GLAD42 Belt Ensemble (%)",
-                        data: belt,
-                        borderColor: "#f59e0b",
-                        borderWidth: 2,
+                        data: window.OUTLOOK_DATA.map((d) => d.belt_probability),
+                        borderColor: "#b87414",
+                        borderWidth: 1.8,
                         borderDash: [3, 4],
                         fill: false,
-                        tension: 0.36,
-                        pointRadius: 3,
+                        tension: 0.32,
+                        pointRadius: 2.5,
                     },
                 ],
             },
-            options: baseOptions("Outbreak Probability (%)", 100),
+            options: baseOptions("Probability (%)", 100),
         });
     }
 
-    // 2. Live 7-Day Rolling Forecast & Dual-Model Risk
+    // 2. 7-Day Rolling Forecast Table
     async function loadLiveForecast(region) {
         const statusEl = document.getElementById("liveForecastStatus");
         const tbody = document.getElementById("liveForecastBody");
@@ -97,21 +116,21 @@
             }
 
             if (statusEl) statusEl.textContent = `${data.city}, ${data.region} — ${data.data_source}`;
-            if (cityEl) cityEl.textContent = `${data.city} · ${data.data_source.includes("Live") ? "Live" : "Baseline"}`;
+            if (cityEl) cityEl.textContent = `${data.city} · ${data.data_source.includes("Live") ? "Open-Meteo live" : "Climatology baseline"}`;
 
             const first = data.forecast[0];
-            if (first && tempEl) tempEl.textContent = first.temp_mean !== null ? `${first.temp_mean.toFixed(1)} °C` : "--";
-            if (first && rainEl) rainEl.textContent = first.precipitation !== null ? `${first.precipitation.toFixed(1)} mm` : "--";
+            if (first && tempEl) tempEl.textContent = first.temp_mean !== null ? `${first.temp_mean.toFixed(1)} °C` : "-- °C";
+            if (first && rainEl) rainEl.textContent = first.precipitation !== null ? `${first.precipitation.toFixed(1)} mm` : "-- mm";
 
             if (tbody) {
                 tbody.innerHTML = "";
                 for (const day of data.forecast) {
                     const level = String(day.ml_risk_level || "Low").toLowerCase();
                     const cls = level.includes("high")
-                        ? "badge-high"
+                        ? "status-high"
                         : level.includes("moderate")
-                        ? "badge-moderate"
-                        : "badge-low";
+                        ? "status-moderate"
+                        : "status-low";
                     const fmt = (v, d = 1) =>
                         v === null || v === undefined || !Number.isFinite(Number(v)) ? "--" : Number(v).toFixed(d);
 
@@ -124,20 +143,20 @@
                         <td>${fmt(day.wind_speed_max)} km/h</td>
                         <td>${fmt(day.soil_moisture, 3)}</td>
                         <td><strong>${fmt(day.locust_probability)}%</strong></td>
-                        <td><span class="badge ${cls}">${day.ml_risk_level} Risk</span></td>
+                        <td><span class="status-tag ${cls}">${day.ml_risk_level} Risk</span></td>
                     `;
                     tbody.appendChild(tr);
                 }
             }
         } catch (err) {
-            if (statusEl) statusEl.textContent = `Forecast error: ${err.message}`;
+            if (statusEl) statusEl.textContent = `Forecast unavailable: ${err.message}`;
             if (tbody) tbody.innerHTML = `<tr><td colspan="8">Unable to load forecast.</td></tr>`;
         }
     }
 
     loadLiveForecast(currentRegion);
 
-    // 3. Historical Weather Explorer (1985-2020)
+    // 3. Historical Weather Archive (1985–2020)
     const histYear = document.getElementById("histYear");
     const histMetric = document.getElementById("histMetric");
     const histCanvas = document.getElementById("histChart");
@@ -145,10 +164,10 @@
     let histChart = null;
 
     const metricMeta = {
-        temperature: { label: "Temperature (°C)", color: "#f59e0b" },
-        rainfall: { label: "Rainfall (mm)", color: "#22d3ee" },
-        humidity: { label: "Humidity (%)", color: "#4ade80" },
-        wind: { label: "Max Wind (km/h)", color: "#a78bfa" },
+        temperature: { label: "Temperature (°C)", color: "#b87414", fill: "rgba(184, 116, 20, 0.14)" },
+        rainfall: { label: "Rainfall (mm)", color: "#1d5b79", fill: "rgba(29, 91, 121, 0.65)" },
+        humidity: { label: "Humidity (%)", color: "#1d6b42", fill: "rgba(29, 107, 66, 0.14)" },
+        wind: { label: "Max Wind (km/h)", color: "#5f527f", fill: "rgba(95, 82, 127, 0.14)" },
     };
 
     async function loadHistory() {
@@ -156,7 +175,7 @@
         const year = histYear ? histYear.value : "2020";
         const metric = histMetric ? histMetric.value : "temperature";
         if (histMsg) {
-            histMsg.textContent = "Loading historical data...";
+            histMsg.textContent = "Loading climate records...";
             histMsg.style.display = "flex";
         }
         try {
@@ -176,9 +195,9 @@
                         label: `${meta.label} — ${currentRegion} (${year === "all" ? "1985–2020" : year})`,
                         data: data.values,
                         borderColor: meta.color,
-                        backgroundColor: metric === "rainfall" ? "rgba(34, 211, 238, 0.45)" : `${meta.color}22`,
-                        borderWidth: 2,
-                        tension: 0.3,
+                        backgroundColor: meta.fill,
+                        borderWidth: metric === "rainfall" ? 0 : 2,
+                        tension: 0.25,
                         fill: metric !== "rainfall",
                         pointRadius: year === "all" ? 0 : 3,
                     }],

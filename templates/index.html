@@ -3,135 +3,160 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LocustGuard — Future Pest Outbreak Early Warning</title>
+    <title>LocustGuard | Regional Locust Early Warning System</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-<canvas id="bgCanvas"></canvas>
 
-<header class="navbar">
-    <a class="brand" href="/">
-        <span class="brand-mark">🌿</span>
-        <span>LocustGuard</span>
-    </a>
-    <nav class="nav-links">
-        <a href="/" class="active">Home</a>
-        <a href="/dashboard">Dashboard</a>
-        <a href="/predict">Predict</a>
-        <a href="/ndvi">NDVI Map</a>
-        <a href="/alerts">Alerts</a>
-    </nav>
+<header class="site-header">
+    <div class="nav-inner">
+        <a class="brand" href="/">
+            <span class="brand-mark" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e4c17a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    <path d="M9 12l2 2 4-4"/>
+                </svg>
+            </span>
+            <span class="brand-text">
+                <span class="brand-name">LocustGuard</span>
+                <span class="brand-sub">Gujarat &amp; Rajasthan Advisory</span>
+            </span>
+        </a>
+        <nav class="nav-links">
+            <a href="/" class="active">Overview</a>
+            <a href="/dashboard">Dashboard</a>
+            <a href="/predict">Forecast Tool</a>
+            <a href="/ndvi">NDVI Map</a>
+            <a href="/alerts">Alerts</a>
+        </nav>
+    </div>
 </header>
 
-<main class="page-shell">
-    <!-- 3D HERO -->
-    <section class="hero-grid">
+<section class="hero-band">
+    <div class="hero-inner">
         <div>
-            <span class="eyebrow">AI · Satellite · Future Forecasting</span>
-            <h1 class="hero-title">Predict Future <span>Locust Outbreaks</span> Before They Strike</h1>
-            <p class="hero-copy">
-                Dual leak-free ensemble ML combining historical climate lags, Sentinel-2 vegetation indices,
-                and live Open-Meteo forecasts to project pest outbreak risk across Gujarat and Rajasthan for
-                any upcoming month through 2035+.
+            <div class="hero-kicker">Agricultural Risk Monitoring · Western India</div>
+            <h1 class="hero-title">Climate-Driven Desert Locust Early Warning</h1>
+            <p class="hero-lead">
+                Monthly and short-range outbreak risk assessments for Gujarat and Rajasthan, combining
+                1985–2020 meteorological records, GLAD42 regional observations, Sentinel-2 vegetation indices,
+                and live Open-Meteo forecasts.
             </p>
             <div class="hero-actions">
-                <a href="/predict" class="btn btn-primary">Launch Future Predictor →</a>
-                <a href="/dashboard" class="btn btn-secondary">Open 3D Dashboard</a>
+                <a href="/predict" class="btn btn-hero">Open Forecast Tool</a>
+                <a href="/dashboard" class="btn btn-hero-outline">View Regional Dashboard</a>
             </div>
         </div>
 
-        <div class="globe-stage">
-            <div class="globe-core" aria-hidden="true">
-                <div class="planet"></div>
-                <div class="orbit orbit-1"><span class="sat-dot"></span></div>
-                <div class="orbit orbit-2"><span class="sat-dot"></span></div>
-                <div class="orbit orbit-3"></div>
+        <aside class="hero-brief" aria-label="Next-month regional advisory">
+            <div class="brief-head">
+                <span class="brief-title">Next-Month Risk Bulletin</span>
+                <span class="brief-date">{{ gujarat_next.label if gujarat_next else 'Upcoming' }}</span>
             </div>
-        </div>
-    </section>
 
-    <!-- LIVE NEXT-MONTH SNAPSHOT -->
-    <section class="grid-2 section-gap">
-        {% for region, item in [('Gujarat', gujarat_next), ('Rajasthan', rajasthan_next)] %}
-        {% if item %}
-        {% set level = 'high' if item.risk_level == 'High Risk' else ('moderate' if item.risk_level == 'Moderate Risk' else 'low') %}
-        <a href="/dashboard?location={{ region }}" style="text-decoration:none;color:inherit;">
-            <article class="glass-card tilt-card" style="display:flex;justify-content:space-between;align-items:center;gap:20px;">
+            {% for region, item in [('Gujarat', gujarat_next), ('Rajasthan', rajasthan_next)] %}
+            {% if item %}
+            {% set level = 'high' if item.risk_level == 'High Risk' else ('moderate' if item.risk_level == 'Moderate Risk' else 'low') %}
+            <div class="brief-row">
                 <div>
-                    <div class="kpi-label">{{ region }} · Next Month ({{ item.label }})</div>
-                    <div class="kpi-value">{{ item.probability }}%</div>
-                    <span class="badge badge-{{ level }}">{{ item.risk_level }}</span>
-                    <p class="kpi-meta" style="margin-top:10px;">
-                        Regional: {{ item.regional_probability }}% · Belt: {{ item.belt_probability }}% · {{ item.season }}
-                    </p>
-                </div>
-                <div class="risk-orb {{ level }}" style="width:104px;height:104px;flex-shrink:0;">
-                    <div style="text-align:center;">
-                        <div class="risk-orb-value" style="font-size:1.35rem;">{{ item.probability | round(0) | int }}%</div>
-                        <div class="risk-orb-label" style="font-size:0.62rem;">{{ level }}</div>
+                    <div class="brief-region">{{ region }}</div>
+                    <div class="brief-meta">
+                        {{ item.season }} · Regional {{ item.regional_probability }}% · Belt {{ item.belt_probability }}%
                     </div>
                 </div>
-            </article>
-        </a>
-        {% endif %}
-        {% endfor %}
-    </section>
+                <div class="brief-score">
+                    <div class="brief-pct">{{ item.probability }}%</div>
+                    <span class="status-tag status-{{ level }}">{{ item.risk_level }}</span>
+                </div>
+            </div>
+            {% endif %}
+            {% endfor %}
 
-    <!-- VERIFIED ML ACCURACY -->
+            <div class="brief-foot">
+                <span>Baseline: 1985–2020 climatology</span>
+                <a href="/alerts" style="color:#1f4d38;font-weight:600;text-decoration:none;">Full Alerts &rarr;</a>
+            </div>
+        </aside>
+    </div>
+</section>
+
+<main class="page-shell">
     {% if metrics %}
-    <section class="grid-3 section-gap">
-        <div class="glass-card tilt-card">
-            <div class="kpi-label">Regional Ensemble CV</div>
+    <div class="section-heading">
+        <span>Model Validation Summary</span>
+        <span style="font-size:0.82rem;color:var(--ink-muted);font-weight:500;">Year features excluded for future generalization</span>
+    </div>
+    <section class="grid-3">
+        <article class="card card-accent">
+            <div class="kpi-label">Regional Ensemble · 5-Fold CV</div>
             <div class="kpi-value">{{ (metrics.regional_ensemble.cv_5fold.accuracy * 100) | round(1) }}%</div>
-            <p class="kpi-meta">ROC-AUC {{ metrics.regional_ensemble.cv_5fold.roc_auc }} · F1 {{ (metrics.regional_ensemble.cv_5fold.f1 * 100) | round(1) }}% · Zero year leakage</p>
+            <p class="kpi-meta">
+                ROC-AUC {{ metrics.regional_ensemble.cv_5fold.roc_auc }} ·
+                F1 {{ (metrics.regional_ensemble.cv_5fold.f1 * 100) | round(1) }}% ·
+                Recall {{ (metrics.regional_ensemble.cv_5fold.recall * 100) | round(1) }}%
+            </p>
             <div class="metric-bar"><div class="metric-bar-fill" style="width:{{ (metrics.regional_ensemble.cv_5fold.accuracy * 100) | round(1) }}%"></div></div>
-        </div>
-        <div class="glass-card tilt-card">
-            <div class="kpi-label">Belt Ensemble (5-Fold CV)</div>
+        </article>
+
+        <article class="card card-accent">
+            <div class="kpi-label">GLAD42 Belt Ensemble · 5-Fold CV</div>
             <div class="kpi-value">{{ (metrics.belt_ensemble.cv_5fold.accuracy * 100) | round(1) }}%</div>
-            <p class="kpi-meta">{{ metrics.belt_ensemble.training_rows }} monthly rows · 8 countries · AUC {{ metrics.belt_ensemble.cv_5fold.roc_auc }}</p>
+            <p class="kpi-meta">
+                {{ "{:,}".format(metrics.belt_ensemble.training_rows) }} monthly rows across 8 countries ·
+                ROC-AUC {{ metrics.belt_ensemble.cv_5fold.roc_auc }}
+            </p>
             <div class="metric-bar"><div class="metric-bar-fill" style="width:{{ (metrics.belt_ensemble.cv_5fold.accuracy * 100) | round(1) }}%"></div></div>
-        </div>
-        <div class="glass-card tilt-card">
-            <div class="kpi-label">Unseen 2013–2020 Holdout</div>
+        </article>
+
+        <article class="card card-accent-amber">
+            <div class="kpi-label">Chronological Holdout · 2013–2020</div>
             <div class="kpi-value">{{ (metrics.belt_ensemble.chronological_2013_2020.accuracy * 100) | round(1) }}%</div>
-            <p class="kpi-meta">Precision {{ (metrics.belt_ensemble.chronological_2013_2020.precision * 100) | round(1) }}% · AUC {{ metrics.belt_ensemble.chronological_2013_2020.roc_auc }}</p>
+            <p class="kpi-meta">
+                Precision {{ (metrics.belt_ensemble.chronological_2013_2020.precision * 100) | round(1) }}% ·
+                ROC-AUC {{ metrics.belt_ensemble.chronological_2013_2020.roc_auc }}
+            </p>
             <div class="metric-bar"><div class="metric-bar-fill" style="width:{{ (metrics.belt_ensemble.chronological_2013_2020.accuracy * 100) | round(1) }}%"></div></div>
-        </div>
+        </article>
     </section>
     {% endif %}
 
-    <!-- CORE FEATURES -->
     <section class="grid-3 section-gap">
-        <article class="glass-card tilt-card">
-            <h3 class="card-title">🔮 Future Outbreak Engine</h3>
+        <a class="card card-interactive" href="/predict">
+            <h3 class="card-title">Future Outbreak Projections</h3>
             <p class="card-sub" style="margin-bottom:0;">
-                Forecasts any month from 1985 to 2035+ using live Open-Meteo weather with 31-day rolling lag history
-                and regional climatology baselines — no longer locked to 2020.
+                Run monthly forecasts through 2035 using climatology baselines, or supply custom rainfall,
+                temperature, humidity, wind, and soil moisture values for scenario analysis.
             </p>
-        </article>
-        <article class="glass-card tilt-card">
-            <h3 class="card-title">🛰️ Satellite NDVI Maps</h3>
+        </a>
+        <a class="card card-interactive" href="/ndvi">
+            <h3 class="card-title">Sentinel-2 Vegetation Index</h3>
             <p class="card-sub" style="margin-bottom:0;">
-                Interactive district-level OpenStreetMap choropleth with Sentinel-2 vegetation greenness tooltips
-                across Gujarat and Rajasthan (2019–2023).
+                Review district-level NDVI coverage across Gujarat and Rajasthan from 2019 to 2023 on an
+                interactive OpenStreetMap choropleth with hover readouts.
             </p>
-        </article>
-        <article class="glass-card tilt-card">
-            <h3 class="card-title">⚠️ Proactive Risk Alerts</h3>
+        </a>
+        <a class="card card-interactive" href="/alerts">
+            <h3 class="card-title">Seasonal Risk Windows</h3>
             <p class="card-sub" style="margin-bottom:0;">
-                Automatically highlights upcoming moderate and high-risk outbreak months so agricultural teams can
-                prepare early surveillance.
+                Identify upcoming months exceeding the 30% moderate-risk threshold so local survey teams
+                can prioritize monitoring before breeding conditions peak.
             </p>
-        </article>
+        </a>
     </section>
+
+    <div class="note-strip section-gap">
+        <strong>Methodology note:</strong> Projections blend a regional weather-lag ensemble (60%) trained on
+        Gujarat and Rajasthan records with a multi-country desert-locust climate ensemble (40%) trained on GLAD42 data.
+        Future forecasts beyond the 16-day live weather window use historical monthly climatology (1985–2020).
+    </div>
 </main>
 
 <footer class="site-footer">
-    <span>LocustGuard · Climate-Driven Locust Early Warning Platform</span>
-    <span>Dual-Ensemble ML · Open-Meteo · Sentinel-2 NDVI · GLAD42</span>
+    <div class="footer-inner">
+        <span>LocustGuard · Climate-Driven Locust Early Warning Platform</span>
+        <span>Data sources: GLAD42 · Open-Meteo · Sentinel-2 NDVI</span>
+    </div>
 </footer>
 
-<script src="{{ url_for('static', filename='js/ui3d.js') }}"></script>
 </body>
 </html>

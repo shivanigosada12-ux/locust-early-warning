@@ -3,69 +3,92 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Risk Alerts — LocustGuard</title>
+    <title>Risk Alerts | LocustGuard</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-<canvas id="bgCanvas"></canvas>
 
-<header class="navbar">
-    <a class="brand" href="/">
-        <span class="brand-mark">🌿</span>
-        <span>LocustGuard</span>
-    </a>
-    <nav class="nav-links">
-        <a href="/">Home</a>
-        <a href="/dashboard">Dashboard</a>
-        <a href="/predict">Predict</a>
-        <a href="/ndvi">NDVI Map</a>
-        <a href="/alerts" class="active">Alerts</a>
-    </nav>
+<header class="site-header">
+    <div class="nav-inner">
+        <a class="brand" href="/">
+            <span class="brand-mark" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e4c17a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    <path d="M9 12l2 2 4-4"/>
+                </svg>
+            </span>
+            <span class="brand-text">
+                <span class="brand-name">LocustGuard</span>
+                <span class="brand-sub">Gujarat &amp; Rajasthan Advisory</span>
+            </span>
+        </a>
+        <nav class="nav-links">
+            <a href="/">Overview</a>
+            <a href="/dashboard">Dashboard</a>
+            <a href="/predict">Forecast Tool</a>
+            <a href="/ndvi">NDVI Map</a>
+            <a href="/alerts" class="active">Alerts</a>
+        </nav>
+    </div>
 </header>
 
 <main class="page-shell">
     <div class="page-header">
         <div>
-            <h1>⚠️ Locust Risk Alerts</h1>
-            <p>Your latest prediction plus upcoming elevated outbreak windows across the next 12 months.</p>
+            <h1>Risk Alerts &amp; Advisories</h1>
+            <p>Most recent custom forecast alongside upcoming moderate and high-risk months over the next 12 months.</p>
         </div>
-        <a href="/predict" class="btn btn-primary">Run New Prediction →</a>
+        <a href="/predict" class="btn btn-primary">New Forecast</a>
     </div>
 
     {% if prediction %}
     {% set level = 'high' if prediction.risk_level == 'High Risk' else ('moderate' if prediction.risk_level == 'Moderate Risk' else 'low') %}
-    <section class="glass-card tilt-card" style="display:grid;grid-template-columns:1fr auto;gap:26px;align-items:center;">
-        <div>
-            <span class="badge badge-info">Latest Custom Prediction</span>
-            <h2 style="font-size:1.75rem;margin:12px 0 6px;">{{ prediction.region }} — Target {{ prediction.target_year }}-{{ "%02d"|format(prediction.target_month) }}</h2>
-            <p style="color:var(--text-muted);margin-bottom:16px;">{{ prediction.risk }}</p>
-            <div class="grid-3" style="max-width:620px;">
-                <div>
-                    <div class="kpi-label">Combined Prob.</div>
-                    <strong style="font-size:1.35rem;">{{ prediction.probability }}%</strong>
-                </div>
-                <div>
-                    <div class="kpi-label">Regional Model</div>
-                    <strong style="font-size:1.35rem;">{{ prediction.regional_probability }}%</strong>
-                </div>
-                <div>
-                    <div class="kpi-label">Belt Model</div>
-                    <strong style="font-size:1.35rem;">{{ prediction.belt_probability }}%</strong>
+    <section class="card card-accent{% if level == 'high' %}-red{% elif level == 'moderate' %}-amber{% endif %}">
+        <div class="grid-main-side" style="align-items:center;">
+            <div>
+                <span class="status-tag status-info">Latest Custom Forecast</span>
+                <h2 style="font-family:Georgia,serif;font-size:1.55rem;margin:10px 0 6px;color:var(--forest-950);">
+                    {{ prediction.region }} — {{ prediction.target_year }}-{{ "%02d"|format(prediction.target_month) }}
+                </h2>
+                <p style="color:var(--ink-secondary);margin-bottom:14px;">{{ prediction.risk }}</p>
+                <div class="grid-3" style="max-width:560px;">
+                    <div>
+                        <div class="kpi-label">Combined</div>
+                        <strong class="tabular" style="font-size:1.3rem;">{{ prediction.probability }}%</strong>
+                    </div>
+                    <div>
+                        <div class="kpi-label">Regional Model</div>
+                        <strong class="tabular" style="font-size:1.3rem;">{{ prediction.regional_probability }}%</strong>
+                    </div>
+                    <div>
+                        <div class="kpi-label">Belt Model</div>
+                        <strong class="tabular" style="font-size:1.3rem;">{{ prediction.belt_probability }}%</strong>
+                    </div>
                 </div>
             </div>
-        </div>
-        <div class="risk-orb {{ level }}">
-            <div style="text-align:center;">
-                <div class="risk-orb-value">{{ prediction.probability }}%</div>
-                <div class="risk-orb-label">{{ level }}</div>
+
+            <div>
+                <div class="risk-big-row" style="margin-bottom:10px;">
+                    <span class="risk-big-num {{ level }}">{{ prediction.probability }}%</span>
+                    <span class="status-tag status-{{ level }}">{{ prediction.risk_level }}</span>
+                </div>
+                <div class="risk-meter">
+                    <div class="risk-meter-marker" style="left:{{ prediction.probability }}%;"></div>
+                </div>
+                <div class="risk-scale-labels">
+                    <span>0% Low</span>
+                    <span>30%</span>
+                    <span>60%</span>
+                    <span>100% High</span>
+                </div>
             </div>
         </div>
     </section>
     {% endif %}
 
-    <section class="glass-card section-gap">
-        <h2 class="card-title">📅 Upcoming Elevated Risk Windows (Next 12 Months)</h2>
-        <p class="card-sub">Months projected at ≥ 30% outbreak probability by the leak-free dual-ensemble models.</p>
+    <section class="card section-gap">
+        <h2 class="card-title">Upcoming Elevated-Risk Windows (Next 12 Months)</h2>
+        <p class="card-sub">Months projected at or above 30% outbreak probability under climatology baselines.</p>
 
         {% if elevated_windows %}
         <div class="table-wrap">
@@ -75,10 +98,10 @@
                         <th>Period</th>
                         <th>Region</th>
                         <th>Season</th>
-                        <th>Combined Risk</th>
-                        <th>Regional</th>
-                        <th>Belt</th>
-                        <th>Status</th>
+                        <th>Combined Prob.</th>
+                        <th>Regional Model</th>
+                        <th>Belt Model</th>
+                        <th>Advisory</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -91,23 +114,24 @@
                         <td><strong>{{ w.probability }}%</strong></td>
                         <td>{{ w.regional_probability }}%</td>
                         <td>{{ w.belt_probability }}%</td>
-                        <td><span class="badge badge-{{ wlvl }}">{{ w.risk_level }}</span></td>
+                        <td><span class="status-tag status-{{ wlvl }}">{{ w.risk_level }}</span></td>
                     </tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
         {% else %}
-        <p style="color:var(--text-muted);">No upcoming months exceed the 30% moderate-risk threshold right now.</p>
+        <p style="color:var(--ink-muted);">No upcoming months exceed the 30% moderate-risk threshold.</p>
         {% endif %}
     </section>
 </main>
 
 <footer class="site-footer">
-    <span>LocustGuard · Early Warning Alert Center</span>
-    <span><a href="/dashboard" style="color:#86efac;text-decoration:none;">← Back to Dashboard</a></span>
+    <div class="footer-inner">
+        <span>LocustGuard · Early Warning Advisories</span>
+        <a href="/dashboard">&larr; Back to Dashboard</a>
+    </div>
 </footer>
 
-<script src="{{ url_for('static', filename='js/ui3d.js') }}"></script>
 </body>
 </html>
