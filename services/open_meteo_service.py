@@ -1,59 +1,38 @@
+"""Open-Meteo weather service supporting live current, past 31-day rolling, and 16-day forecast data."""
 
 import requests
 
-
-# ==========================================
-# OPEN-METEO API CONFIGURATION
-# ==========================================
-
 API_URL = "https://api.open-meteo.com/v1/forecast"
 
-
-# Representative city coordinates
-
 LOCATIONS = {
-
     "Gujarat": {
         "latitude": 23.0225,
         "longitude": 72.5714,
-        "city": "Ahmedabad"
+        "city": "Ahmedabad",
     },
-
     "Rajasthan": {
         "latitude": 26.9124,
         "longitude": 75.7873,
-        "city": "Jaipur"
-    }
+        "city": "Jaipur",
+    },
 }
 
 
-# ==========================================
-# GET CURRENT WEATHER AND FORECAST
-# ==========================================
-
-def get_weather_forecast(region):
-
+def get_weather_forecast(region: str, past_days: int = 0) -> dict:
+    """Fetch current weather, 16-day forecast, and optionally past_days history."""
     if region not in LOCATIONS:
-        raise ValueError("Invalid region selected.")
+        raise ValueError("Invalid region selected. Choose Gujarat or Rajasthan.")
 
     location = LOCATIONS[region]
-
     params = {
-
         "latitude": location["latitude"],
         "longitude": location["longitude"],
-
-        # CURRENT WEATHER
-
         "current": (
             "temperature_2m,"
             "relative_humidity_2m,"
             "precipitation,"
             "wind_speed_10m"
         ),
-
-        # DAILY WEATHER FORECAST
-
         "daily": (
             "temperature_2m_max,"
             "temperature_2m_min,"
@@ -62,44 +41,21 @@ def get_weather_forecast(region):
             "wind_speed_10m_max,"
             "soil_moisture_0_to_7cm_mean"
         ),
-
-        # HOURLY WEATHER DATA
-
-        "hourly": (
-            "relative_humidity_2m"
-        ),
-
-        # FORECAST SETTINGS
-
+        "hourly": "relative_humidity_2m",
         "forecast_days": 16,
-
-        "timezone": "Asia/Kolkata"
+        "timezone": "Asia/Kolkata",
     }
+    if past_days > 0:
+        params["past_days"] = int(past_days)
 
-    # SEND API REQUEST
-
-    response = requests.get(
-        API_URL,
-        params=params,
-        timeout=30
-    )
-
+    response = requests.get(API_URL, params=params, timeout=30)
     response.raise_for_status()
-
-    weather_data = response.json()
-
-    # RETURN WEATHER DATA
+    data = response.json()
 
     return {
-
         "region": region,
-
         "city": location["city"],
-
-        "current": weather_data.get("current", {}),
-
-        "daily": weather_data.get("daily", {}),
-
-        "hourly": weather_data.get("hourly", {})
-
+        "current": data.get("current", {}),
+        "daily": data.get("daily", {}),
+        "hourly": data.get("hourly", {}),
     }

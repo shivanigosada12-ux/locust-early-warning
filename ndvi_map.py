@@ -28,6 +28,9 @@ os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 def generate_ndvi_map(location="Gujarat", year="2023"):
 
+    if location not in ["Gujarat", "Rajasthan"]:
+        raise ValueError("Location must be Gujarat or Rajasthan.")
+
     # Load NDVI dataset
     df = pd.read_csv(NDVI_FILE)
 
@@ -54,6 +57,15 @@ def generate_ndvi_map(location="Gujarat", year="2023"):
     with open(boundary_file, "r", encoding="utf-8") as file:
         geo_data = json.load(file)
 
+    # Attach NDVI value to each district feature for interactive tooltips
+    for feature in geo_data.get("features", []):
+        district = feature["properties"].get("district")
+        value = district_data.get(district)
+        if value is None or pd.isna(value):
+            feature["properties"]["ndvi_display"] = "No data"
+        else:
+            feature["properties"]["ndvi_display"] = f"{float(value):.4f}"
+
     # Create map
     map_center = (
         [22.5, 72.0] if location == "Gujarat"
@@ -63,7 +75,7 @@ def generate_ndvi_map(location="Gujarat", year="2023"):
     ndvi_map = folium.Map(
         location=map_center,
         zoom_start=6,
-        tiles="CartoDB positron"
+        tiles="OpenStreetMap"
     )
 
     # NDVI color scale
@@ -103,8 +115,8 @@ def generate_ndvi_map(location="Gujarat", year="2023"):
         style_function=style_function,
 
         tooltip=folium.GeoJsonTooltip(
-            fields=["district"],
-            aliases=["District:"],
+            fields=["district", "ndvi_display"],
+            aliases=["District:", "Avg NDVI:"],
             localize=True
         )
     ).add_to(ndvi_map)

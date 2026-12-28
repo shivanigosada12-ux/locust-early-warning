@@ -3,278 +3,70 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>LocustGuard | NDVI Monitoring Map</title>
-
-    <link rel="stylesheet"
-    href="{{ url_for('static', filename='css/style.css') }}">
-
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background: #f4f7f2;
-            color: #26352b;
-            margin: 0;
-        }
-
-        nav {
-            background: #174d32;
-            padding: 20px 6%;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 12px;
-            color: white;
-        }
-
-        nav a {
-            color: white;
-            text-decoration: none;
-            margin-left: 15px;
-        }
-
-        .container {
-            max-width: 1400px;
-            margin: auto;
-            padding: 35px 6%;
-        }
-
-        .map-controls {
-            background: white;
-            padding: 22px;
-            border-radius: 10px;
-            margin: 25px 0;
-        }
-
-        select {
-            padding: 12px;
-            margin-top: 10px;
-            width: 100%;
-            max-width: 300px;
-            border: 1px solid #ddd;
-            border-radius: 6px;
-            background: white;
-        }
-
-        button {
-            background: #174d32;
-            color: white;
-            padding: 12px 24px;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 15px;
-        }
-
-        button:hover {
-            background: #236b46;
-        }
-
-        .map-container {
-            background: white;
-            padding: 12px;
-            border-radius: 12px;
-            border: 1px solid #ddd;
-        }
-
-        #ndviMap {
-            width: 100%;
-            height: 600px;
-            border: none;
-            border-radius: 10px;
-        }
-
-        .notice {
-            background: #fff5d6;
-            padding: 14px;
-            border-radius: 8px;
-            margin-bottom: 20px;
-            color: #795b0b;
-        }
-
-        .map-info {
-            background: white;
-            padding: 22px;
-            margin-top: 20px;
-            border-radius: 10px;
-        }
-
-        footer {
-            text-align: center;
-            padding: 20px;
-            background: #174d32;
-            color: white;
-            margin-top: 35px;
-        }
-
-        @media(max-width: 600px) {
-            nav {
-                flex-direction: column;
-            }
-
-            #ndviMap {
-                height: 450px;
-            }
-        }
-    </style>
+    <title>District Map — LocustGuard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-
 <body>
+<canvas id="bgCanvas"></canvas>
 
-<nav>
-    <h2>🌿 LocustGuard</h2>
-
-    <div>
+<header class="navbar">
+    <a class="brand" href="/">
+        <span class="brand-mark">🌿</span>
+        <span>LocustGuard</span>
+    </a>
+    <nav class="nav-links">
         <a href="/">Home</a>
         <a href="/dashboard">Dashboard</a>
-        <a href="/map">Map</a>
+        <a href="/predict">Predict</a>
+        <a href="/ndvi" class="active">NDVI Map</a>
         <a href="/alerts">Alerts</a>
-        <a href="/ndvi">NDVI Monitoring</a>
-    </div>
-</nav>
+    </nav>
+</header>
 
-<main class="container">
-
-    <h1>District-Level NDVI Monitoring Map</h1>
-
-    <p style="color:#68776c;margin-top:10px;">
-        Satellite-based vegetation monitoring for Gujarat
-        and Rajasthan.
-    </p>
-
-    <div class="notice">
-        This map displays historical average NDVI values
-        by district. Grey districts indicate unavailable
-        NDVI observations.
-    </div>
-
-    <!-- MAP FILTERS -->
-
-    <div class="map-controls">
-
-        <h3>🛰️ Select NDVI Map Filters</h3>
-
-        <form action="/map" method="GET">
-
-            <label for="location">Select State:</label>
-            <br>
-
-            <select name="location" id="location">
-
-                <option value="Gujarat"
-                    {% if selected_location == "Gujarat" %}selected{% endif %}>
-                    Gujarat
-                </option>
-
-                <option value="Rajasthan"
-                    {% if selected_location == "Rajasthan" %}selected{% endif %}>
-                    Rajasthan
-                </option>
-
-            </select>
-
-            <br><br>
-
-            <label for="year">Select Year:</label>
-            <br>
-
-            <select name="year" id="year">
-
-                <option value="2019"
-                    {% if selected_year == "2019" %}selected{% endif %}>
-                    2019
-                </option>
-
-                <option value="2020"
-                    {% if selected_year == "2020" %}selected{% endif %}>
-                    2020
-                </option>
-
-                <option value="2021"
-                    {% if selected_year == "2021" %}selected{% endif %}>
-                    2021
-                </option>
-
-                <option value="2022"
-                    {% if selected_year == "2022" %}selected{% endif %}>
-                    2022
-                </option>
-
-                <option value="2023"
-                    {% if selected_year == "2023" %}selected{% endif %}>
-                    2023
-                </option>
-
-                <option value="all"
-                    {% if selected_year == "all" %}selected{% endif %}>
-                    All Years
-                </option>
-
-            </select>
-
-            <br><br>
-
-            <button type="submit">
-                Update NDVI Map
-            </button>
-
+<main class="page-shell">
+    <div class="page-header">
+        <div>
+            <h1>District-Level NDVI Map</h1>
+            <p>Hover districts to inspect average Sentinel-2 NDVI values for {{ selected_location }}.</p>
+        </div>
+        <form action="/map" method="GET" class="filter-bar" style="margin:0;">
+            <div class="field" style="min-width:150px;">
+                <label for="location">State</label>
+                <select name="location" id="location" class="control">
+                    <option value="Gujarat" {% if selected_location == "Gujarat" %}selected{% endif %}>Gujarat</option>
+                    <option value="Rajasthan" {% if selected_location == "Rajasthan" %}selected{% endif %}>Rajasthan</option>
+                </select>
+            </div>
+            <div class="field" style="min-width:140px;">
+                <label for="year">Year</label>
+                <select name="year" id="year" class="control">
+                    <option value="2019" {% if selected_year == "2019" %}selected{% endif %}>2019</option>
+                    <option value="2020" {% if selected_year == "2020" %}selected{% endif %}>2020</option>
+                    <option value="2021" {% if selected_year == "2021" %}selected{% endif %}>2021</option>
+                    <option value="2022" {% if selected_year == "2022" %}selected{% endif %}>2022</option>
+                    <option value="2023" {% if selected_year == "2023" %}selected{% endif %}>2023</option>
+                    <option value="all" {% if selected_year == "all" %}selected{% endif %}>All Years</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Update Map</button>
         </form>
-
     </div>
 
-    <!-- NDVI MAP -->
-
-    <div class="map-container">
-
+    <section class="glass-card" style="padding:14px;">
         <iframe
-            id="ndviMap"
+            class="map-frame"
+            style="height:640px;"
             src="{{ url_for('static', filename='ndvi_map.html') }}?v={{ selected_location }}-{{ selected_year }}"
             title="District-Level NDVI Map">
         </iframe>
-
-    </div>
-
-    <!-- MAP INFORMATION -->
-
-    <div class="map-info">
-
-        <h3>Map Information</h3>
-
-        <p style="margin-top:10px;">
-            <strong>Selected State:</strong>
-            {{ selected_location }}
-        </p>
-
-        <p>
-            <strong>Selected Year:</strong>
-            {{ "All Years" if selected_year == "all" else selected_year }}
-        </p>
-
-        <p>
-            <strong>NDVI:</strong>
-            Normalized Difference Vegetation Index.
-        </p>
-
-        <p>
-            Green shades indicate higher NDVI values,
-            while red shades indicate lower NDVI values.
-        </p>
-
-        <p>
-            Grey areas represent districts without
-            available NDVI observations.
-        </p>
-
-    </div>
-
+    </section>
 </main>
 
-<footer>
-    <p>
-        LocustGuard | Climate-Driven Locust Early Warning System
-    </p>
+<footer class="site-footer">
+    <span>LocustGuard · OpenStreetMap District NDVI Choropleth</span>
+    <span>{{ selected_location }} · {{ "All Years (2019–2023)" if selected_year == "all" else selected_year }}</span>
 </footer>
 
+<script src="{{ url_for('static', filename='js/ui3d.js') }}"></script>
 </body>
 </html>

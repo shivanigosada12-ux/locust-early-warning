@@ -6,7 +6,7 @@ import pandas as pd
 # PREPARE NEXT 3 DAYS WEATHER FORECAST DATA
 # ==========================================
 
-def prepare_forecast_data(weather_data):
+def prepare_forecast_data(weather_data, days=3):
 
     daily = weather_data.get("daily", {})
     hourly = weather_data.get("hourly", {})
@@ -44,7 +44,10 @@ def prepare_forecast_data(weather_data):
         forecast_df["date"]
     )
 
-    # Handle missing soil moisture values
+    # Ensure numeric types and handle missing soil moisture values
+    for col in ["temp_max", "temp_min", "precipitation", "wind_speed_max", "soil_moisture"]:
+        forecast_df[col] = pd.to_numeric(forecast_df[col], errors="coerce")
+
     forecast_df["soil_moisture"] = (
         forecast_df["soil_moisture"]
         .interpolate(limit_direction="both")
@@ -91,14 +94,14 @@ def prepare_forecast_data(weather_data):
     else:
         forecast_df["humidity"] = None
 
-    # Handle missing humidity values
-    forecast_df["humidity"] = (
-        forecast_df["humidity"]
-        .interpolate(limit_direction="both")
-    )
+    # Ensure numeric type and handle missing humidity values
+    forecast_df["humidity"] = pd.to_numeric(
+        forecast_df["humidity"],
+        errors="coerce"
+    ).interpolate(limit_direction="both")
 
     # ==========================================
-    # SELECT NEXT 3 DAYS FROM CURRENT DATE
+    # SELECT NEXT N DAYS FROM CURRENT DATE
     # ==========================================
 
     today = pd.Timestamp.now(
@@ -107,11 +110,11 @@ def prepare_forecast_data(weather_data):
 
     forecast_df = forecast_df[
         forecast_df["date"] >= today
-    ].head(3).copy()
+    ].head(int(days)).copy()
 
-    if len(forecast_df) < 3:
+    if forecast_df.empty:
         raise ValueError(
-            "Open-Meteo did not provide all 3 forecast days."
+            "Open-Meteo did not provide upcoming forecast days."
         )
 
     return forecast_df

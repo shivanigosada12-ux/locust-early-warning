@@ -1,374 +1,200 @@
-// ========================================
-// LOCUSTGUARD DASHBOARD
-// Interactive Environmental Charts
-// DEMO DATA ONLY
-// ========================================
+/* ============================================================
+   LOCUSTGUARD — DASHBOARD (Future Outlook + Live Forecast + History)
+   ============================================================ */
 
-document.addEventListener("DOMContentLoaded", function () {
+(function () {
+    const regionSelect = document.getElementById("dashboardRegion");
+    if (!regionSelect) return;
 
-    console.log("LocustGuard Dashboard Loaded");
+    const currentRegion = regionSelect.value;
 
+    const gridColor = "rgba(134, 239, 172, 0.12)";
+    const tickColor = "#98b5a4";
 
-    // ------------------------------------
-    // 1. DEMO ENVIRONMENTAL DATA
-    // ------------------------------------
+    function baseOptions(yTitle, maxY) {
+        return {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: "index", intersect: false },
+            plugins: {
+                legend: { labels: { color: "#d7eee0" } },
+            },
+            scales: {
+                x: { ticks: { color: tickColor }, grid: { color: gridColor } },
+                y: {
+                    min: 0,
+                    max: maxY,
+                    title: { display: true, text: yTitle, color: tickColor },
+                    ticks: { color: tickColor },
+                    grid: { color: gridColor },
+                },
+            },
+        };
+    }
 
-    const demoData = {
+    // 1. 12-Month Future Outbreak Outlook Chart
+    const outlookCanvas = document.getElementById("outlookChart");
+    if (outlookCanvas && typeof Chart !== "undefined" && Array.isArray(window.OUTLOOK_DATA)) {
+        const labels = window.OUTLOOK_DATA.map((d) => d.label);
+        const blended = window.OUTLOOK_DATA.map((d) => d.probability);
+        const regional = window.OUTLOOK_DATA.map((d) => d.regional_probability);
+        const belt = window.OUTLOOK_DATA.map((d) => d.belt_probability);
 
-        Gujarat: {
+        new Chart(outlookCanvas, {
+            type: "line",
+            data: {
+                labels,
+                datasets: [
+                    {
+                        label: "Combined Risk (%)",
+                        data: blended,
+                        borderColor: "#4ade80",
+                        backgroundColor: "rgba(74, 222, 128, 0.18)",
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.36,
+                        pointRadius: 4,
+                    },
+                    {
+                        label: "Regional Ensemble (%)",
+                        data: regional,
+                        borderColor: "#22d3ee",
+                        borderWidth: 2,
+                        borderDash: [5, 4],
+                        fill: false,
+                        tension: 0.36,
+                        pointRadius: 3,
+                    },
+                    {
+                        label: "GLAD42 Belt Ensemble (%)",
+                        data: belt,
+                        borderColor: "#f59e0b",
+                        borderWidth: 2,
+                        borderDash: [3, 4],
+                        fill: false,
+                        tension: 0.36,
+                        pointRadius: 3,
+                    },
+                ],
+            },
+            options: baseOptions("Outbreak Probability (%)", 100),
+        });
+    }
 
-            labels: [
-                "Day 1",
-                "Day 2",
-                "Day 3",
-                "Day 4",
-                "Day 5",
-                "Day 6",
-                "Day 7"
-            ],
+    // 2. Live 7-Day Rolling Forecast & Dual-Model Risk
+    async function loadLiveForecast(region) {
+        const statusEl = document.getElementById("liveForecastStatus");
+        const tbody = document.getElementById("liveForecastBody");
+        const tempEl = document.getElementById("liveTemp");
+        const rainEl = document.getElementById("liveRain");
+        const cityEl = document.getElementById("liveCity");
 
-            temperature: [29, 31, 32, 30, 33, 34, 31],
+        try {
+            const res = await fetch(`/future-risk/${encodeURIComponent(region)}`);
+            const data = await res.json();
+            if (!res.ok || data.status !== "success") {
+                throw new Error(data.message || "Unable to load forecast");
+            }
 
-            rainfall: [2, 0, 5, 3, 0, 1, 4],
+            if (statusEl) statusEl.textContent = `${data.city}, ${data.region} — ${data.data_source}`;
+            if (cityEl) cityEl.textContent = `${data.city} · ${data.data_source.includes("Live") ? "Live" : "Baseline"}`;
 
-            humidity: [65, 70, 68, 72, 75, 69, 67]
+            const first = data.forecast[0];
+            if (first && tempEl) tempEl.textContent = first.temp_mean !== null ? `${first.temp_mean.toFixed(1)} °C` : "--";
+            if (first && rainEl) rainEl.textContent = first.precipitation !== null ? `${first.precipitation.toFixed(1)} mm` : "--";
 
-        },
+            if (tbody) {
+                tbody.innerHTML = "";
+                for (const day of data.forecast) {
+                    const level = String(day.ml_risk_level || "Low").toLowerCase();
+                    const cls = level.includes("high")
+                        ? "badge-high"
+                        : level.includes("moderate")
+                        ? "badge-moderate"
+                        : "badge-low";
+                    const fmt = (v, d = 1) =>
+                        v === null || v === undefined || !Number.isFinite(Number(v)) ? "--" : Number(v).toFixed(d);
 
-
-        Rajasthan: {
-
-            labels: [
-                "Day 1",
-                "Day 2",
-                "Day 3",
-                "Day 4",
-                "Day 5",
-                "Day 6",
-                "Day 7"
-            ],
-
-            temperature: [32, 34, 35, 33, 36, 37, 34],
-
-            rainfall: [0, 1, 0, 2, 0, 0, 1],
-
-            humidity: [45, 48, 46, 50, 52, 47, 49]
-
+                    const tr = document.createElement("tr");
+                    tr.innerHTML = `
+                        <td><strong>${day.date}</strong></td>
+                        <td>${fmt(day.temp_mean)} °C</td>
+                        <td>${fmt(day.humidity)} %</td>
+                        <td>${fmt(day.precipitation)} mm</td>
+                        <td>${fmt(day.wind_speed_max)} km/h</td>
+                        <td>${fmt(day.soil_moisture, 3)}</td>
+                        <td><strong>${fmt(day.locust_probability)}%</strong></td>
+                        <td><span class="badge ${cls}">${day.ml_risk_level} Risk</span></td>
+                    `;
+                    tbody.appendChild(tr);
+                }
+            }
+        } catch (err) {
+            if (statusEl) statusEl.textContent = `Forecast error: ${err.message}`;
+            if (tbody) tbody.innerHTML = `<tr><td colspan="8">Unable to load forecast.</td></tr>`;
         }
+    }
 
+    loadLiveForecast(currentRegion);
+
+    // 3. Historical Weather Explorer (1985-2020)
+    const histYear = document.getElementById("histYear");
+    const histMetric = document.getElementById("histMetric");
+    const histCanvas = document.getElementById("histChart");
+    const histMsg = document.getElementById("histMessage");
+    let histChart = null;
+
+    const metricMeta = {
+        temperature: { label: "Temperature (°C)", color: "#f59e0b" },
+        rainfall: { label: "Rainfall (mm)", color: "#22d3ee" },
+        humidity: { label: "Humidity (%)", color: "#4ade80" },
+        wind: { label: "Max Wind (km/h)", color: "#a78bfa" },
     };
 
+    async function loadHistory() {
+        if (!histCanvas || typeof Chart === "undefined") return;
+        const year = histYear ? histYear.value : "2020";
+        const metric = histMetric ? histMetric.value : "temperature";
+        if (histMsg) {
+            histMsg.textContent = "Loading historical data...";
+            histMsg.style.display = "flex";
+        }
+        try {
+            const res = await fetch(
+                `/historical-weather?location=${encodeURIComponent(currentRegion)}&year=${encodeURIComponent(year)}&metric=${encodeURIComponent(metric)}`
+            );
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "Failed to load");
 
-    // ------------------------------------
-    // 2. CHECK CHART.JS
-    // ------------------------------------
-
-    if (typeof Chart === "undefined") {
-
-        console.error("Chart.js library is not loaded.");
-
-        return;
-
+            const meta = metricMeta[metric] || metricMeta.temperature;
+            if (histChart) histChart.destroy();
+            histChart = new Chart(histCanvas, {
+                type: metric === "rainfall" ? "bar" : "line",
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        label: `${meta.label} — ${currentRegion} (${year === "all" ? "1985–2020" : year})`,
+                        data: data.values,
+                        borderColor: meta.color,
+                        backgroundColor: metric === "rainfall" ? "rgba(34, 211, 238, 0.45)" : `${meta.color}22`,
+                        borderWidth: 2,
+                        tension: 0.3,
+                        fill: metric !== "rainfall",
+                        pointRadius: year === "all" ? 0 : 3,
+                    }],
+                },
+                options: baseOptions(meta.label, undefined),
+            });
+            if (histMsg) histMsg.style.display = "none";
+        } catch (err) {
+            if (histMsg) {
+                histMsg.textContent = `Error: ${err.message}`;
+                histMsg.style.display = "flex";
+            }
+        }
     }
 
-
-    // ------------------------------------
-    // 3. GET HTML ELEMENTS
-    // ------------------------------------
-
-    const locationSelect =
-        document.getElementById("locationSelect");
-
-    const temperatureCanvas =
-        document.getElementById("temperatureChart");
-
-    const rainfallCanvas =
-        document.getElementById("rainfallChart");
-
-    const humidityCanvas =
-        document.getElementById("humidityChart");
-
-
-    if (
-        !locationSelect ||
-        !temperatureCanvas ||
-        !rainfallCanvas ||
-        !humidityCanvas
-    ) {
-
-        console.error("Dashboard chart elements are missing.");
-
-        return;
-
-    }
-
-
-    // ------------------------------------
-    // 4. CREATE TEMPERATURE CHART
-    // ------------------------------------
-
-    const temperatureChart = new Chart(
-        temperatureCanvas,
-        {
-
-            type: "line",
-
-            data: {
-
-                labels: [],
-
-                datasets: [{
-
-                    label: "Temperature (°C)",
-
-                    data: [],
-
-                    borderColor: "#e67e22",
-
-                    backgroundColor: "rgba(230,126,34,0.15)",
-
-                    borderWidth: 3,
-
-                    tension: 0.4,
-
-                    fill: true
-
-                }]
-
-            },
-
-            options: {
-
-                responsive: true,
-
-                maintainAspectRatio: false,
-
-                plugins: {
-
-                    legend: {
-                        display: true
-                    }
-
-                },
-
-                scales: {
-
-                    y: {
-                        title: {
-                            display: true,
-                            text: "Temperature (°C)"
-                        }
-                    }
-
-                }
-
-            }
-
-        }
-    );
-
-
-    // ------------------------------------
-    // 5. CREATE RAINFALL CHART
-    // ------------------------------------
-
-    const rainfallChart = new Chart(
-        rainfallCanvas,
-        {
-
-            type: "bar",
-
-            data: {
-
-                labels: [],
-
-                datasets: [{
-
-                    label: "Rainfall (mm)",
-
-                    data: [],
-
-                    backgroundColor: "#3498db",
-
-                    borderRadius: 5
-
-                }]
-
-            },
-
-            options: {
-
-                responsive: true,
-
-                maintainAspectRatio: false,
-
-                plugins: {
-
-                    legend: {
-                        display: true
-                    }
-
-                },
-
-                scales: {
-
-                    y: {
-                        beginAtZero: true,
-                        title: {
-                            display: true,
-                            text: "Rainfall (mm)"
-                        }
-                    }
-
-                }
-
-            }
-
-        }
-    );
-
-
-    // ------------------------------------
-    // 6. CREATE HUMIDITY CHART
-    // ------------------------------------
-
-    const humidityChart = new Chart(
-        humidityCanvas,
-        {
-
-            type: "line",
-
-            data: {
-
-                labels: [],
-
-                datasets: [{
-
-                    label: "Humidity (%)",
-
-                    data: [],
-
-                    borderColor: "#3498db",
-
-                    backgroundColor: "rgba(52,152,219,0.15)",
-
-                    borderWidth: 3,
-
-                    tension: 0.4,
-
-                    fill: true
-
-                }]
-
-            },
-
-            options: {
-
-                responsive: true,
-
-                maintainAspectRatio: false,
-
-                plugins: {
-
-                    legend: {
-                        display: true
-                    }
-
-                },
-
-                scales: {
-
-                    y: {
-                        min: 0,
-                        max: 100,
-                        title: {
-                            display: true,
-                            text: "Humidity (%)"
-                        }
-                    }
-
-                }
-
-            }
-
-        }
-    );
-
-
-    // ------------------------------------
-    // 7. UPDATE CHARTS BASED ON LOCATION
-    // ------------------------------------
-
-    function updateDashboard(location) {
-
-        const data = demoData[location];
-
-        if (!data) return;
-
-
-        // Update temperature
-
-        temperatureChart.data.labels = data.labels;
-
-        temperatureChart.data.datasets[0].data =
-            data.temperature;
-
-        temperatureChart.update();
-
-
-        // Update rainfall
-
-        rainfallChart.data.labels = data.labels;
-
-        rainfallChart.data.datasets[0].data =
-            data.rainfall;
-
-        rainfallChart.update();
-
-
-        // Update humidity
-
-        humidityChart.data.labels = data.labels;
-
-        humidityChart.data.datasets[0].data =
-            data.humidity;
-
-        humidityChart.update();
-
-
-        console.log(
-            "Dashboard updated for:",
-            location
-        );
-
-    }
-
-
-    // ------------------------------------
-    // 8. LOCATION SELECTION
-    // ------------------------------------
-
-    locationSelect.addEventListener(
-        "change",
-        function () {
-
-            const selectedLocation = this.value;
-
-            updateDashboard(selectedLocation);
-
-        }
-    );
-
-
-    // ------------------------------------
-    // 9. LOAD DEFAULT LOCATION
-    // ------------------------------------
-
-    updateDashboard(locationSelect.value);
-
-
-    console.log(
-        "All LocustGuard charts initialized successfully."
-    );
-
-});
+    if (histYear) histYear.addEventListener("change", loadHistory);
+    if (histMetric) histMetric.addEventListener("change", loadHistory);
+    loadHistory();
+})();

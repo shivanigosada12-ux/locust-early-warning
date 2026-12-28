@@ -1,152 +1,125 @@
+"""
+Live rolling future ML prediction service using the dual-ensemble models.
 
-import joblib
+Combines Open-Meteo past 31-day history + 16-day forecast (when reachable)
+with regional monthly climatology baselines so previous-month lag features
+and monthly precipitation equivalents match the training distribution.
+"""
+
 import pandas as pd
-from pathlib import Path
 
-
-# ==========================================
-# LOAD EXISTING RANDOM FOREST MODEL
-# ==========================================
-
-ROOT = Path(__file__).resolve().parent.parent
-
-MODEL_PATH = (
-    ROOT / "ml" / "models" / "tuned_random_forest.pkl"
+from services.prediction_services import (
+    get_climatology_row,
+    get_season,
+    score_dual_ensemble,
 )
 
-saved_model = joblib.load(MODEL_PATH)
 
-model = saved_model["model"]
-features = saved_model["features"]
+def _compute_past_30d_baseline(weather_data: dict, region: str, ref_date: pd.Timestamp) -> dict:
+    """Compute real previous-30-day rolling weather from Open-Meteo history, or climatology."""
+    prev_month = (ref_date - pd.DateOffset(months=1)).month
+    clim = get_climatology_row(region, prev_month)
+
+    daily = weather_data.get("daily", {}) if weather_data else {}
+    dates = daily.get("time", [])
+    if not dates:
+        return clim
+
+    df = pd.DataFrame({
+        "date": pd.to_datetime(dates),
+        "temp_max": pd.to_numeric(daily.get("temperature_2m_max", []), errors="coerce"),
+        "temp_min": pd.to_numeric(daily.get("temperature_2m_min", []), errors="coerce"),
+        "precipitation": pd.to_numeric(daily.get("precipitation_sum", []), errors="coerce"),
+        "wind_speed_max": pd.to_numeric(daily.get("wind_speed_10m_max", []), errors="coerce"),
+        "soil_moisture": pd.to_numeric(daily.get("soil_moisture_0_to_7cm_mean", []), errors="coerce"),
+    })
+    df["temp_mean"] = (df["temp_max"] + df["temp_min"]) / 2.0
+
+    past = df[(df["date"] < ref_date) & (df["date"] >= ref_date - pd.Timedelta(days=30))]
+    if len(past) < 7:
+        return clim
+
+    scale = 30.0 / len(past)
+    result = dict(clim)
+    if past["temp_mean"].notna().any():
+        result["temp_mean_previous_month"] = float(past["temp_mean"].mean())
+    if past["precipitation"].notna().any():
+        result["precipitation_previous_month"] = float(past["precipitation"].sum() * scale)
+    if past["wind_speed_max"].notna().any():
+        result["wind_speed_max_previous_month"] = float(past["wind_speed_max"].mean())
+    if past["soil_moisture"].notna().any():
+        result["soil_moisture_previous_month"] = float(past["soil_moisture"].mean())
+
+    hourly = weather_data.get("hourly", {})
+    if hourly.get("time"):
+        hdf = pd.DataFrame({
+            "date": pd.to_datetime(hourly["time"]),
+            "humidity": pd.to_numeric(hourly.get("relative_humidity_2m", []), errors="coerce"),
+        })
+        hp = hdf[(hdf["date"] < ref_date) & (hdf["date"] >= ref_date - pd.Timedelta(days=30))]
+        if hp["humidity"].notna().any():
+            result["humidity_previous_month"] = float(hp["humidity"].mean())
+
+    return result
 
 
-# ==========================================
-# SEASON IDENTIFICATION
-# ==========================================
-
-def get_season(month):
-
-    if month in [12, 1, 2]:
-        return "Winter"
-
-    elif month in [3, 4, 5]:
-        return "Summer"
-
-    elif month in [6, 7, 8, 9]:
-        return "Monsoon"
-
-    else:
-        return "Post-Monsoon"
-
-
-# ==========================================
-# FUTURE ML PREDICTION
-# ==========================================
-
-def predict_future_locust_risk(region, forecast_df):
-
-    if region not in ["Gujarat", "Rajasthan"]:
+def predict_future_locust_risk(
+    region: str,
+    forecast_df: pd.DataFrame,
+    weather_data: dict | None = None,
+) -> list[dict]:
+    if region not in ("Gujarat", "Rajasthan"):
         raise ValueError("Invalid region.")
 
     results = []
-
     for _, row in forecast_df.iterrows():
-
         forecast_date = pd.Timestamp(row["date"])
+        clim = get_climatology_row(region, forecast_date.month)
+        past_stats = _compute_past_30d_baseline(weather_data, region, forecast_date)
 
-        # Previous calendar month
-        source_date = forecast_date - pd.DateOffset(months=1)
+        # Scale daily precipitation to a 30-day equivalent blended with recent trend
+        daily_rain = 0.0 if pd.isna(row["precipitation"]) else float(row["precipitation"])
+        est_monthly_rain = max(daily_rain * 30.0 * 0.35 + clim["precipitation"] * 0.65, daily_rain)
 
-        input_values = {
+        temp_max = clim["temp_max"] if pd.isna(row["temp_max"]) else float(row["temp_max"])
+        temp_min = clim["temp_min"] if pd.isna(row["temp_min"]) else float(row["temp_min"])
+        temp_mean = (temp_max + temp_min) / 2.0
+        wind = clim["wind_speed_max"] if pd.isna(row["wind_speed_max"]) else float(row["wind_speed_max"])
+        humidity = clim["humidity"] if pd.isna(row["humidity"]) else float(row["humidity"])
+        sm = clim["soil_moisture"] if pd.isna(row["soil_moisture"]) else float(row["soil_moisture"])
 
-            "REGION": region,
-
-            "STARTYEAR": source_date.year,
-
-            "STARTMONTH": source_date.month,
-
-            "PPT": row["precipitation"],
-
-            "TMAX": row["temp_max"],
-
-            "SOILMOISTURE": row["soil_moisture"],
-
-            "temp_mean": row["temp_mean"],
-
-            "temp_max": row["temp_max"],
-
-            "temp_min": row["temp_min"],
-
-            "precipitation": row["precipitation"],
-
-            "wind_speed_max": row["wind_speed_max"],
-
-            "humidity": row["humidity"],
-
-            "soil_moisture": row["soil_moisture"],
-
-            "season": get_season(source_date.month),
-
-            # Previous-month features are unavailable
-            # in the current daily forecast.
-            # The trained pipeline will impute them.
-            "temp_mean_previous_month": None,
-
-            "precipitation_previous_month": None,
-
-            "wind_speed_max_previous_month": None,
-
-            "humidity_previous_month": None,
-
-            "soil_moisture_previous_month": None,
-
-            "TARGET_YEAR": forecast_date.year,
-
-            "TARGET_MONTH": forecast_date.month
+        features_dict = {
+            "temp_mean": temp_mean,
+            "temp_max": temp_max,
+            "temp_min": temp_min,
+            "precipitation": est_monthly_rain,
+            "wind_speed_max": wind,
+            "humidity": humidity,
+            "soil_moisture": sm,
+            "season": get_season(forecast_date.month),
+            "temp_mean_previous_month": past_stats["temp_mean_previous_month"],
+            "precipitation_previous_month": past_stats["precipitation_previous_month"],
+            "wind_speed_max_previous_month": past_stats["wind_speed_max_previous_month"],
+            "humidity_previous_month": past_stats["humidity_previous_month"],
+            "soil_moisture_previous_month": past_stats["soil_moisture_previous_month"],
+            "PPT": est_monthly_rain,
+            "TMAX": temp_max,
+            "SOILMOISTURE": sm,
         }
 
-        input_df = pd.DataFrame(
-            [input_values],
-            columns=features
-        )
-
-        probabilities = model.predict_proba(input_df)[0]
-
-        positive_index = list(model.classes_).index(1)
-
-        probability = float(
-            probabilities[positive_index]
-        ) * 100
-
-        prediction = int(
-            model.predict(input_df)[0]
-        )
-
-        if probability < 30:
-            risk_level = "Low"
-
-        elif probability < 60:
-            risk_level = "Moderate"
-
-        else:
-            risk_level = "High"
-
+        scored = score_dual_ensemble(region, forecast_date.month, features_dict)
         results.append({
-
             "date": forecast_date.strftime("%Y-%m-%d"),
-
-            "locust_probability": round(probability, 2),
-
-            "prediction": prediction,
-
+            "locust_probability": scored["probability"],
+            "regional_probability": scored["regional_probability"],
+            "belt_probability": scored["belt_probability"],
+            "prediction": scored["prediction"],
             "locust_status": (
-                "Locust presence predicted"
-                if prediction == 1
-                else "Locust presence not predicted"
+                "Outbreak risk predicted"
+                if scored["prediction"] == 1
+                else "Low outbreak likelihood"
             ),
-
-            "risk_level": risk_level
-
+            "risk_level": scored["risk_level"].replace(" Risk", ""),
         })
 
     return results

@@ -2,152 +2,95 @@ const locationFilter = document.getElementById("location");
 const yearFilter = document.getElementById("year");
 const filterDescription = document.getElementById("filterDescription");
 const chartMessage = document.getElementById("chartMessage");
-
 const chartCanvas = document.getElementById("ndviChart");
 const ndviMapFrame = document.getElementById("ndviMapFrame");
-// Initialize NDVI chart
+
 const ndviChart = new Chart(chartCanvas, {
-  type: "line",
-
-  data: {
-    labels: [],
-    datasets: [
-      {
-        label: "Average NDVI",
-        data: [],
-        borderWidth: 2,
-        tension: 0.3,
-        fill: false,
-        spanGaps: false,
-      },
-    ],
-  },
-
-  options: {
-    responsive: true,
-    maintainAspectRatio: false,
-
-    scales: {
-      y: {
-        min: -1,
-        max: 1,
-        title: {
-          display: true,
-          text: "NDVI Value",
-        },
-      },
-
-      x: {
-        title: {
-          display: true,
-          text: "Month",
-        },
-      },
+    type: "line",
+    data: {
+        labels: [],
+        datasets: [{
+            label: "Average NDVI",
+            data: [],
+            borderColor: "#4ade80",
+            backgroundColor: "rgba(74, 222, 128, 0.16)",
+            borderWidth: 2.5,
+            tension: 0.35,
+            fill: true,
+            spanGaps: false,
+            pointRadius: 4,
+        }],
     },
-
-    plugins: {
-      legend: {
-        display: true,
-      },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: {
+                min: 0,
+                max: 0.9,
+                title: { display: true, text: "NDVI Value", color: "#98b5a4" },
+                ticks: { color: "#98b5a4" },
+                grid: { color: "rgba(134, 239, 172, 0.12)" },
+            },
+            x: {
+                title: { display: true, text: "Month", color: "#98b5a4" },
+                ticks: { color: "#98b5a4" },
+                grid: { color: "rgba(134, 239, 172, 0.1)" },
+            },
+        },
+        plugins: {
+            legend: { labels: { color: "#d7eee0" } },
+        },
     },
-  },
 });
 
-// Load NDVI data from Flask
 async function updateNDVIPage() {
-  const location = locationFilter.value;
-  const year = yearFilter.value;
-  // Update district NDVI map using the selected filters
-  if (ndviMapFrame) {
-    const mapYear = year === "all" ? "2023" : year;
+    const location = locationFilter.value;
+    const year = yearFilter.value;
 
-    ndviMapFrame.src = `/map?location=${encodeURIComponent(location)}&year=${encodeURIComponent(mapYear)}`;
-  }
-
-  const yearText = year === "all" ? "all available years" : year;
-
-  filterDescription.textContent = `Selected monitoring area: ${location}, ${yearText}.`;
-
-  chartMessage.textContent = "Loading NDVI data...";
-  chartMessage.style.display = "flex";
-
-  try {
-    const response = await fetch(
-      `/ndvi-data?location=${location}&year=${year}`,
-    );
-
-    if (!response.ok) {
-      throw new Error("Unable to load NDVI data");
+    if (ndviMapFrame) {
+        ndviMapFrame.src = `/map?location=${encodeURIComponent(location)}&year=${encodeURIComponent(year)}`;
     }
 
-    const data = await response.json();
-
-    const monthNames = [
-      "January",
-      "February",
-      "March",
-      "April",
-      "May",
-      "June",
-      "July",
-      "August",
-      "September",
-      "October",
-      "November",
-      "December",
-    ];
-
-    // Update chart
-    ndviChart.data.labels = monthNames;
-
-    ndviChart.data.datasets[0].data = data.values;
-
-    ndviChart.data.datasets[0].label = `Average NDVI - ${location} (${yearText})`;
-
-    ndviChart.update();
-
-    // Calculate summary values
-    const validValues = data.values.filter(
-      (value) => value !== null && value !== undefined,
-    );
-
-    const average = validValues.length
-      ? validValues.reduce((sum, value) => sum + value, 0) / validValues.length
-      : null;
-
-    const minimum = validValues.length ? Math.min(...validValues) : null;
-
-    const maximum = validValues.length ? Math.max(...validValues) : null;
-
-    // Update summary cards
-    document.getElementById("averageNDVI").textContent =
-      average !== null ? average.toFixed(4) : "--";
-
-    document.getElementById("minimumNDVI").textContent =
-      minimum !== null ? minimum.toFixed(4) : "--";
-
-    document.getElementById("maximumNDVI").textContent =
-      maximum !== null ? maximum.toFixed(4) : "--";
-
-    document.getElementById("ndviRecords").textContent =
-      validValues.length + " / 12";
-
-    // Hide loading message
-    chartMessage.style.display = "none";
-  } catch (error) {
-    chartMessage.textContent = "Unable to load NDVI data. Please try again.";
-
+    const yearText = year === "all" ? "all available years (2019–2023)" : year;
+    filterDescription.textContent = `Showing ${location}, ${yearText}.`;
+    chartMessage.textContent = "Loading NDVI data...";
     chartMessage.style.display = "flex";
 
-    console.error("NDVI Error:", error);
-  }
+    try {
+        const response = await fetch(
+            `/ndvi-data?location=${encodeURIComponent(location)}&year=${encodeURIComponent(year)}`
+        );
+        if (!response.ok) throw new Error("Unable to load NDVI data");
+
+        const data = await response.json();
+        const monthNames = [
+            "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+            "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+        ];
+
+        ndviChart.data.labels = monthNames;
+        ndviChart.data.datasets[0].data = data.values;
+        ndviChart.data.datasets[0].label = `Average NDVI — ${location} (${year === "all" ? "2019–2023" : year})`;
+        ndviChart.update();
+
+        const validValues = data.values.filter((v) => v !== null && v !== undefined);
+        const avg = validValues.length ? validValues.reduce((s, v) => s + v, 0) / validValues.length : null;
+        const min = validValues.length ? Math.min(...validValues) : null;
+        const max = validValues.length ? Math.max(...validValues) : null;
+
+        document.getElementById("averageNDVI").textContent = avg !== null ? avg.toFixed(4) : "--";
+        document.getElementById("minimumNDVI").textContent = min !== null ? min.toFixed(4) : "--";
+        document.getElementById("maximumNDVI").textContent = max !== null ? max.toFixed(4) : "--";
+        document.getElementById("ndviRecords").textContent = `${validValues.length} / 12`;
+        chartMessage.style.display = "none";
+    } catch (error) {
+        chartMessage.textContent = "Unable to load NDVI data. Please try again.";
+        chartMessage.style.display = "flex";
+        console.error("NDVI Error:", error);
+    }
 }
 
-// Location filter
 locationFilter.addEventListener("change", updateNDVIPage);
-
-// Year filter
 yearFilter.addEventListener("change", updateNDVIPage);
-
-// Load data when page opens
 updateNDVIPage();

@@ -38,10 +38,11 @@ async function updateWeatherFilters() {
         `Selected location: ${location} | Period: ${period} | Variable: ${weatherLabels[metric]}`;
 
     weatherMessage.textContent = "Loading historical weather data...";
+    weatherMessage.style.display = "flex";
 
     try {
         const response = await fetch(
-            `/historical-weather?location=${location}&year=${year}&metric=${metric}`
+            `/historical-weather?location=${encodeURIComponent(location)}&year=${encodeURIComponent(year)}&metric=${encodeURIComponent(metric)}`
         );
 
         if (!response.ok) {
@@ -49,19 +50,22 @@ async function updateWeatherFilters() {
         }
 
         const data = await response.json();
+
+        const fmt = (value, unit) =>
+            value !== null && value !== undefined ? `${value} ${unit}` : "--";
+
         // UPDATE HISTORICAL WEATHER SUMMARY CARDS
+        document.getElementById("weatherTemperature").textContent =
+            fmt(data.summary.temperature, "°C");
 
-document.getElementById("weatherTemperature").textContent =
-    data.summary.temperature + " °C";
+        document.getElementById("weatherRainfall").textContent =
+            fmt(data.summary.rainfall, "mm");
 
-document.getElementById("weatherRainfall").textContent =
-    data.summary.rainfall + " mm";
+        document.getElementById("weatherHumidity").textContent =
+            fmt(data.summary.humidity, "%");
 
-document.getElementById("weatherHumidity").textContent =
-    data.summary.humidity + " %";
-
-document.getElementById("weatherWind").textContent =
-    data.summary.wind + " km/h";
+        document.getElementById("weatherWind").textContent =
+            fmt(data.summary.wind, "km/h");
 
         weatherChart.data.labels = data.labels;
         weatherChart.data.datasets[0].data = data.values;
@@ -70,12 +74,12 @@ document.getElementById("weatherWind").textContent =
 
         weatherChart.update();
 
-        weatherMessage.textContent =
-            `Showing ${data.values.length} monthly records for ${location}.`;
+        weatherMessage.style.display = "none";
 
     } catch (error) {
         weatherMessage.textContent =
             "Unable to load historical weather data.";
+        weatherMessage.style.display = "flex";
 
         console.error(error);
     }
@@ -141,44 +145,37 @@ updateWeatherFilters();
 
 async function loadCurrentWeather() {
     const locationSelect = document.getElementById("locationSelect");
-
-    const locations = {
-        Gujarat: { latitude: 23.16, longitude: 72.66 },
-        Rajasthan: { latitude: 27.10, longitude: 75.78 }
-    };
-
     const state = locationSelect.value;
-    const location = locations[state];
 
     document.getElementById("currentWeatherLocation").textContent = state;
     document.getElementById("currentWeatherStatus").textContent = "Loading...";
 
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${location.latitude}&longitude=${location.longitude}&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&timezone=Asia%2FKolkata`;
-
     try {
-        const response = await fetch(url);
+        const response = await fetch(
+            `/weather-forecast/${encodeURIComponent(state)}`
+        );
         if (!response.ok) throw new Error("API request failed");
 
         const data = await response.json();
-        const current = data.current;
+        const current = data.current_weather;
 
         document.getElementById("currentTemperature").textContent =
-            current.temperature_2m + " °C";
+            (current.temperature_2m ?? "--") + " °C";
 
         document.getElementById("currentHumidity").textContent =
-            current.relative_humidity_2m + " %";
+            (current.relative_humidity_2m ?? "--") + " %";
 
         document.getElementById("currentRainfall").textContent =
-            current.precipitation + " mm";
+            (current.precipitation ?? "--") + " mm";
 
         document.getElementById("currentWind").textContent =
-            current.wind_speed_10m + " km/h";
+            (current.wind_speed_10m ?? "--") + " km/h";
 
         document.getElementById("currentWeatherTime").textContent =
-            "Updated: " + current.time;
+            "Updated: " + (current.time ?? "--");
 
         document.getElementById("currentWeatherStatus").textContent =
-            "Weather data connected successfully";
+            `Weather data connected (${data.city})`;
 
     } catch (error) {
         document.getElementById("currentWeatherStatus").textContent =
